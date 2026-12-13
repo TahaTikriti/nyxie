@@ -26,12 +26,36 @@ async function send(sub: unknown, payload: { title: string; body: string }) {
   // deno-lint-ignore no-explicit-any
   return webpush.sendNotification(sub as any, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
 }
+// The sync code is never stored; only its hash is, so the code itself can't be read back out.
+async function keyOf(code: string) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nyxie:" + code));
+  return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
-  const path = new URL(req.url).pathname.split("/").pop();
+  const url = new URL(req.url);
+  const path = url.pathname.split("/").pop();
   try {
     if (path === "key") return json({ ok: true, key: await vapid() });
+    if (path === "pics") {
+      if (req.method === "GET") {
+        const code = url.searchParams.get("code") ?? "";
+        if (code.length < 4) return json({ ok: false, error: "the code needs at least 4 characters" }, 400);
+        const { data } = await sb.from("pill_pics").select("data").eq("key", await keyOf(code)).maybeSingle();
+        return json({ ok: true, pics: data?.data ?? null });
+      }
+      const raw = await req.text();
+      if (raw.length > 6_000_000) return json({ ok: false, error: "those pictures are too big" }, 413);
+      const b = JSON.parse(raw);
+      if (!b.code || String(b.code).length < 4) return json({ ok: false, error: "the code needs at least 4 characters" }, 400);
+      const pics = b.pics && typeof b.pics === "object" ? b.pics : {};
+      for (const v of Object.values(pics)) {
+        if (typeof v !== "string" || !v.startsWith("data:image/")) return json({ ok: false, error: "bad picture" }, 400);
+      }
+      const { error } = await sb.from("pill_pics").upsert({ key: await keyOf(String(b.code)), data: pics, updated_at: new Date().toISOString() });
+      return json({ ok: !error, error: error?.message });
+    }
     if (path === "sync") {
       const b = await req.json();
       if (!UUID.test(b.id) || !Array.isArray(b.reminders) || b.reminders.length > 100) return json({ ok: false, error: "bad request" }, 400);

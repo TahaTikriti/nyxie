@@ -318,6 +318,10 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
   <label>Mascot pictures <small>(optional, replaces the drawn one)</small></label>
   <div class="pics" id="pics"></div>
   <div class="note">Tap a square to pick a picture from Photos. Transparent PNGs look best. Tap a filled square to clear it.</div>
+  <label for="syncCode">Picture sync code <small>(type the same code on both phones)</small></label>
+  <input type="text" id="syncCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. ourlittlesecret">
+  <button class="btn" id="pullPics">Get the pictures from the other phone</button>
+  <div class="note" id="syncNote">With a code set, the pictures you choose here are sent to your own reminder service and any phone using the same code picks them up.</div>
 </section>
 
 <script>
@@ -328,7 +332,7 @@ if (CFG.api && !CFG.vapid) fetch(CFG.api + "/key").then(r => r.json()).then(j =>
 /* ---------- state ---------- */
 const MIN = 60000, H = 3600000, DAY = 86400000;
 const DEF = { times: ["00:00", "08:00"], gapH: 6, nudgeM: 30,
-  names: ["cutie girl", "pretty girl", "my love", "sweet girl", "gorgeous"], notes: [], from: "", pet: "Nyxie" };
+  names: ["cutie girl", "pretty girl", "my love", "sweet girl", "gorgeous"], notes: [], from: "", pet: "Nyxie", syncCode: "" };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 let S = Object.assign({}, DEF, load("pp.settings", {}));
@@ -540,35 +544,66 @@ function drawCal() {
 const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
 function fillSettings() {
   $("t1").value = S.times[0]; $("t2").value = S.times[1]; $("gap").value = S.gapH; $("nudge").value = S.nudgeM;
-  $("names").value = S.names.join("\n"); $("notes").value = S.notes.join("\n"); $("from").value = S.from; $("petName").value = S.pet;
+  $("names").value = S.names.join("\n"); $("notes").value = S.notes.join("\n"); $("from").value = S.from; $("petName").value = S.pet; $("syncCode").value = S.syncCode;
   drawPics();
 }
 function readSettings() {
   if ($("t1").value && $("t2").value && $("t1").value !== $("t2").value) S.times = [$("t1").value, $("t2").value];
   const g = parseFloat($("gap").value); if (g >= 1 && g <= 23) S.gapH = g;
   const nd = parseInt($("nudge").value); if (nd >= 5 && nd <= 180) S.nudgeM = nd;
-  S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
+  S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie"; S.syncCode = $("syncCode").value.trim();
   save("pp.settings", S); sync();
 }
-["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName"].forEach(id => $(id).addEventListener("input", readSettings));
+["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName", "syncCode"].forEach(id => $(id).addEventListener("input", readSettings));
 $("openSet").onclick = () => { fillSettings(); openSheet("setSheet"); };
+setTimeout(() => pullPics(false), 1500);
 const PICS = [["idle", "Normal"], ["happy", "Happy"], ["sulk", "Grumpy"], ["sleepy", "Sleepy"]];
 function drawPics() {
   const box = $("pics"); box.innerHTML = "";
   PICS.forEach(([k, name]) => {
     const el = document.createElement("div"); el.className = "pic"; el.textContent = name;
-    if (pics[k]) { const i = new Image(); i.src = pics[k]; i.alt = name; el.append(i); el.onclick = () => { delete pics[k]; save("pp.pics", pics); drawPics(); setMood(mood); }; }
+    if (pics[k]) { const i = new Image(); i.src = pics[k]; i.alt = name; el.append(i); el.onclick = () => { delete pics[k]; savePics(true); drawPics(); setMood(mood); }; }
     else { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = "pic-" + k; inp.setAttribute("aria-label", name + " picture");
       inp.onchange = () => { const f = inp.files[0]; if (!f) return; const img = new Image();
         img.onload = () => { const s = Math.min(1, 480 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
           cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
-          pics[k] = cv.toDataURL("image/png"); try { save("pp.pics", pics); } catch { delete pics[k]; alert("That picture is too big to keep. Try a smaller one."); }
+          pics[k] = cv.toDataURL("image/png"); if (!savePics(true)) { delete pics[k]; alert("That picture is too big to keep. Try a smaller one."); }
           URL.revokeObjectURL(img.src); drawPics(); setMood(mood); };
         img.src = URL.createObjectURL(f); };
       el.append(inp); }
     box.append(el);
   });
 }
+
+/* ---------- picture sync ---------- */
+let picT = 0;
+function savePics(push) {
+  try { save("pp.pics", pics); } catch { return false; }
+  if (push && S.syncCode && CFG.api) {
+    clearTimeout(picT);
+    picT = setTimeout(() => {
+      $("syncNote").textContent = "Sending pictures...";
+      fetch(CFG.api + "/pics", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: S.syncCode, pics }) })
+        .then(r => r.json()).then(j => { $("syncNote").textContent = j.ok ? "Pictures sent. Open the app on the other phone with the same code." : "Couldn't send: " + (j.error || "unknown error"); })
+        .catch(() => { $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
+    }, 700);
+  }
+  return true;
+}
+function pullPics(loud) {
+  if (!S.syncCode || !CFG.api) { if (loud) $("syncNote").textContent = "Type a code first, the same one on both phones."; return; }
+  if (loud) $("syncNote").textContent = "Looking...";
+  fetch(CFG.api + "/pics?code=" + encodeURIComponent(S.syncCode)).then(r => r.json()).then(j => {
+    if (!j.ok) { if (loud) $("syncNote").textContent = "Couldn't look: " + (j.error || "unknown error"); return; }
+    if (!j.pics || !Object.keys(j.pics).length) { if (loud) $("syncNote").textContent = "No pictures saved under that code yet."; return; }
+    if (JSON.stringify(j.pics) === JSON.stringify(pics)) { if (loud) $("syncNote").textContent = "Already up to date."; return; }
+    pics = j.pics;
+    if (!savePics(false)) { if (loud) $("syncNote").textContent = "Those pictures are too big for this phone to keep."; return; }
+    drawPics(); setMood(mood);
+    if (loud) $("syncNote").textContent = "Got them!";
+  }).catch(() => { if (loud) $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
+}
+$("pullPics").onclick = () => pullPics(true);
 
 /* ---------- reminders ---------- */
 function buildReminders(now) {
@@ -652,7 +687,7 @@ addEventListener("resize", size); size(); requestAnimationFrame(frame);
 
 /* ---------- go ---------- */
 render(true); setInterval(render, 15000);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastState = ""; render(true); sync(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastState = ""; render(true); sync(); pullPics(false); } });
 </script>
 </body>
 </html>
