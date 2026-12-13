@@ -1,0 +1,11 @@
+{
+  "name": "Nyxie pill pal",
+  "short_name": "Nyxie",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0d0714",
+  "theme_color": "#0d0714",
+  "icons": [{ "src": "icons/icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }]
+}

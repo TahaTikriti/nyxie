@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nyxie pill pal</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0d0714">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Nyxie">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon.png">
+<link rel="icon" href="icons/icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{
+  /* one night-sky world: mascot centre stage, one big action under her thumb */
+  --ink:#0d0714; --plum:#1b0f2b; --grape:#a55cff; --pink:#ff7ac3; --rose:#ff4fa3;
+  --lilac:#e6d6ff; --mute:#9c86b8; --card:rgba(255,255,255,.06); --line:rgba(255,255,255,.11);
+  --display:"Fredoka",ui-rounded,"SF Pro Rounded","Nunito",system-ui,sans-serif;
+  --hand:"Patrick Hand","Fredoka",ui-rounded,cursive;
+  color-scheme:dark;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--ink);color:var(--lilac);font-family:var(--display);overflow:hidden;
+  -webkit-user-select:none;user-select:none;touch-action:manipulation;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;padding:0}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+#sky{position:fixed;inset:0;width:100%;height:100%;z-index:0}
+.glow{position:fixed;inset:0;z-index:0;pointer-events:none;
+  background:radial-gradient(60% 38% at 50% 34%,rgba(165,92,255,.34),transparent 70%),
+             radial-gradient(50% 30% at 85% 4%,rgba(255,122,195,.2),transparent 70%),
+             radial-gradient(60% 34% at 10% 100%,rgba(165,92,255,.22),transparent 70%)}
+#app{position:relative;z-index:1;height:100%;max-width:460px;margin:0 auto;display:flex;flex-direction:column;
+  padding:calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 18px);gap:10px}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:10px}
+.date{flex:1;min-width:0}
+.date b{display:block;font-size:20px;font-weight:600;letter-spacing:.2px}
+.date span{font-size:13px;color:var(--mute)}
+.chip{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:20px;background:var(--card);
+  border:1px solid var(--line);font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.chip svg{width:16px;height:16px}
+.icon{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
+.icon svg{width:20px;height:20px}
+.chip:active,.icon:active{transform:scale(.93)}
+
+/* stage */
+.stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+.bubble{position:relative;max-width:320px;padding:12px 18px 13px;border-radius:22px;background:#fff;color:#2a1640;
+  font-family:var(--hand);font-size:20px;line-height:1.22;text-align:center;text-wrap:balance;
+  box-shadow:0 10px 30px rgba(165,92,255,.35);transform-origin:50% 100%}
+.bubble:after{content:"";position:absolute;left:50%;bottom:-9px;width:18px;height:18px;background:#fff;
+  transform:translateX(-50%) rotate(45deg);border-radius:4px}
+.bubble.pop{animation:pop .45s cubic-bezier(.3,1.6,.5,1)}
+.bubble small{display:block;font-family:var(--display);font-size:11px;font-weight:600;letter-spacing:.6px;
+  text-transform:uppercase;color:var(--rose);margin-bottom:2px}
+@keyframes pop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.petwrap{position:relative;width:min(76vw,40vh,320px);aspect-ratio:240/230;flex-shrink:1}
+.petwrap:before{content:"";position:absolute;left:18%;right:18%;bottom:-2%;height:9%;border-radius:50%;
+  background:rgba(0,0,0,.45);filter:blur(7px);animation:shadow 3.2s ease-in-out infinite}
+#pet,#petimg{position:absolute;inset:0;width:100%;height:100%;animation:float 3.2s ease-in-out infinite}
+#petimg{object-fit:contain;display:none}
+.petwrap.hop #pet,.petwrap.hop #petimg{animation:hop .7s cubic-bezier(.3,1.4,.5,1)}
+.petwrap.no #pet,.petwrap.no #petimg{animation:no .5s}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-3.5%)}}
+@keyframes shadow{0%,100%{transform:scale(1)}50%{transform:scale(.86)}}
+@keyframes hop{0%{transform:translateY(0) scale(1)}25%{transform:translateY(4%) scale(1.08,.9)}55%{transform:translateY(-16%) scale(.95,1.07)}100%{transform:translateY(0) scale(1)}}
+@keyframes no{0%,100%{transform:rotate(0)}20%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}80%{transform:rotate(-4deg)}}
+
+/* mascot parts */
+#pet *{transform-box:view-box}
+.wing{transform-origin:62px 160px;animation:flap 1.5s ease-in-out infinite}
+.tail{transform-origin:178px 180px;animation:sway 2.6s ease-in-out infinite}
+.ear{transform-origin:80px 100px;animation:ear 5s ease-in-out infinite}
+.eyes-open{transform-origin:120px 139px;animation:blink 4.6s infinite}
+@keyframes flap{0%,100%{transform:rotate(0)}50%{transform:rotate(-13deg)}}
+@keyframes sway{0%,100%{transform:rotate(-5deg)}50%{transform:rotate(7deg)}}
+@keyframes ear{0%,86%,100%{transform:rotate(0)}90%{transform:rotate(-7deg)}95%{transform:rotate(3deg)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.08)}}
+.face>g,.fx>g{display:none}
+#pet[data-mood=idle] .eyes-open,#pet[data-mood=idle] .m-smile,
+#pet[data-mood=happy] .eyes-happy,#pet[data-mood=happy] .m-open,#pet[data-mood=happy] .fx-hearts,
+#pet[data-mood=love] .eyes-heart,#pet[data-mood=love] .m-open,#pet[data-mood=love] .fx-hearts,
+#pet[data-mood=sulk] .eyes-open,#pet[data-mood=sulk] .brows,#pet[data-mood=sulk] .m-pout,#pet[data-mood=sulk] .fx-mad,
+#pet[data-mood=sleepy] .eyes-sleep,#pet[data-mood=sleepy] .m-o,#pet[data-mood=sleepy] .fx-zzz,
+#pet[data-mood=wink] .eyes-wink,#pet[data-mood=wink] .m-smile{display:block}
+#pet .pill{display:none}
+#pet[data-hold="1"] .pill{display:block}
+#pet[data-mood=sleepy] .wing{animation-duration:4s}
+#pet[data-mood=happy] .wing,#pet[data-mood=love] .wing{animation-duration:.5s}
+.fx-hearts path{animation:rise 2.2s ease-in infinite;transform-origin:120px 80px}
+.fx-hearts path:nth-child(2){animation-delay:.7s}.fx-hearts path:nth-child(3){animation-delay:1.4s}
+@keyframes rise{0%{opacity:0;translate:0 18px}25%{opacity:1}100%{opacity:0;translate:0 -30px}}
+.fx-zzz text{animation:rise 3s ease-in infinite}
+.fx-zzz text:nth-child(2){animation-delay:1s}.fx-zzz text:nth-child(3){animation-delay:2s}
+.fx-mad{animation:throb .6s ease-in-out infinite;transform-origin:58px 86px}
+@keyframes throb{50%{transform:scale(1.25)}}
+
+/* doses */
+.doses{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.dose{display:flex;align-items:center;gap:11px;padding:12px 13px;border-radius:20px;background:var(--card);border:1px solid var(--line);
+  transition:border-color .4s,background .4s}
+.dose.now{border-color:rgba(255,122,195,.7);background:rgba(255,122,195,.1)}
+.dose.taken{background:linear-gradient(135deg,rgba(165,92,255,.26),rgba(255,122,195,.2));border-color:rgba(255,122,195,.4)}
+.cap{position:relative;flex:none;width:22px;height:44px;border-radius:11px;border:2px solid var(--mute);overflow:hidden;transform:rotate(18deg);transition:border-color .4s}
+.cap i{position:absolute;left:0;right:0;bottom:0;height:0;background:linear-gradient(var(--pink) 50%,#fff 50%);transition:height .7s cubic-bezier(.3,1.5,.5,1)}
+.dose.taken .cap{border-color:#fff}.dose.taken .cap i{height:100%}
+.dose.now .cap{border-color:var(--pink);animation:wig 1.6s ease-in-out infinite}
+@keyframes wig{0%,100%{transform:rotate(18deg)}50%{transform:rotate(4deg)}}
+.dose div{min-width:0}
+.dose b{display:block;font-size:15px;font-weight:600}
+.dose span{display:block;font-size:12.5px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dose.taken span,.dose.now span{color:#ffc4e4}
+
+.status{text-align:center;font-size:14px;color:var(--mute);min-height:20px;font-variant-numeric:tabular-nums}
+.status b{color:var(--lilac);font-weight:600}
+
+.go{position:relative;height:66px;border-radius:33px;font-size:21px;font-weight:700;letter-spacing:.3px;color:#fff;
+  background:linear-gradient(100deg,var(--grape),var(--rose));box-shadow:0 12px 34px rgba(255,79,163,.42),inset 0 2px 0 rgba(255,255,255,.35);
+  display:flex;align-items:center;justify-content:center;gap:10px;transition:transform .15s,opacity .3s,filter .3s}
+.go svg{width:22px;height:22px}
+.go:active{transform:scale(.96)}
+.go.pulse{animation:pulse 1.5s ease-in-out infinite}
+.go.off{filter:saturate(.35);opacity:.6;box-shadow:none}
+@keyframes pulse{0%,100%{box-shadow:0 12px 34px rgba(255,79,163,.42),0 0 0 0 rgba(255,122,195,.55),inset 0 2px 0 rgba(255,255,255,.35)}
+  50%{box-shadow:0 12px 34px rgba(255,79,163,.42),0 0 0 14px rgba(255,122,195,0),inset 0 2px 0 rgba(255,255,255,.35)}}
+.under{display:flex;justify-content:center;gap:18px;min-height:22px}
+.link{font-size:13.5px;color:var(--mute);text-decoration:underline;text-underline-offset:3px}
+.link.hot{color:var(--pink);font-weight:600;text-decoration:none}
+[hidden]{display:none!important}
+
+/* sheets */
+.veil{position:fixed;inset:0;z-index:5;background:rgba(5,2,10,.6);opacity:0;pointer-events:none;transition:opacity .3s}
+.veil.on{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:6;max-width:460px;margin:0 auto;max-height:88%;overflow-y:auto;
+  background:#170c24;border:1px solid var(--line);border-bottom:0;border-radius:28px 28px 0 0;
+  padding:10px 20px calc(env(safe-area-inset-bottom) + 24px);transform:translateY(105%);transition:transform .38s cubic-bezier(.2,.9,.3,1);
+  -webkit-overflow-scrolling:touch}
+.sheet.on{transform:none}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+.sheet h2{margin:0 0 4px;font-size:21px;font-weight:600}
+.sheet p{margin:0 0 14px;font-size:13.5px;color:var(--mute);line-height:1.4}
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px}
+.cal-head b{font-size:16px;font-weight:600}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.cal em{font-style:normal;font-size:11px;color:var(--mute);text-align:center;padding-bottom:2px}
+.day{aspect-ratio:1;border-radius:13px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  font-size:13px;font-variant-numeric:tabular-nums;color:var(--mute)}
+.day.full{background:linear-gradient(135deg,rgba(165,92,255,.55),rgba(255,79,163,.5));color:#fff}
+.day.half{color:var(--lilac)}
+.day.today{box-shadow:0 0 0 2px var(--pink)}
+.day.blank{background:none}
+.dots{display:flex;gap:3px}
+.dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.16)}
+.dots i.y{background:#fff}
+.day.half .dots i.y{background:var(--pink)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stats div{background:var(--card);border-radius:16px;padding:10px 6px;text-align:center}
+.stats b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+.stats span{font-size:11.5px;color:var(--mute)}
+label{display:block;font-size:13px;font-weight:600;margin:14px 0 6px}
+label small{font-weight:400;color:var(--mute)}
+input[type=text],input[type=time],input[type=number],textarea{width:100%;font:inherit;font-size:16px;color:var(--lilac);background:var(--card);
+  border:1px solid var(--line);border-radius:14px;padding:11px 13px;-webkit-user-select:text;user-select:text;color-scheme:dark}
+textarea{min-height:84px;resize:vertical;line-height:1.35}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.row label{margin-top:14px}
+.btn{display:block;width:100%;height:48px;border-radius:24px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px;margin-top:10px}
+.btn.main{background:linear-gradient(100deg,var(--grape),var(--rose));border:0;color:#fff}
+.btn:active{transform:scale(.97)}
+.note{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.4}
+.pics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pic{position:relative;aspect-ratio:1;border-radius:14px;background:var(--card);border:1px dashed var(--line);display:grid;place-items:center;
+  font-size:11.5px;color:var(--mute);overflow:hidden;text-align:center}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.pic input{position:absolute;inset:0;opacity:0}
+hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
+@media (max-height:640px){.bubble{font-size:17px;padding:9px 14px}.go{height:58px}.dose{padding:9px 11px}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div class="glow"></div>
+
+<main id="app">
+  <header class="top">
+    <div class="date"><b id="hello">Hi</b><span id="today"></span></div>
+    <button class="chip" id="openCal" aria-label="Open history">
+      <svg viewBox="0 0 24 24" fill="#ff7ac3"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.800 1.100 5.200 3 1.400-1.900 3.200-3 5.200-3C19.800 3 22 5 22 7.800c0 3.200-2 6.700-10 13.200z"/></svg>
+      <span id="streak">0</span>
+    </button>
+    <button class="icon" id="openSet" aria-label="Settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
+    </button>
+  </header>
+
+  <section class="stage">
+    <div class="bubble" id="bubble" aria-live="polite"></div>
+    <button class="petwrap" id="petwrap" aria-label="Boop the mascot">
+      <img id="petimg" alt="">
+      <svg id="pet" viewBox="0 0 240 230" data-mood="idle" data-hold="0" aria-hidden="true">
+        <defs>
+          <radialGradient id="gb" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#56307c"/><stop offset="1" stop-color="#1c0f2c"/></radialGradient>
+          <linearGradient id="gw" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9a5cf0"/><stop offset="1" stop-color="#3b1d68"/></linearGradient>
+          <radialGradient id="gi" cx="50%" cy="30%" r="80%"><stop offset="0" stop-color="#ffa6dc"/><stop offset="1" stop-color="#a24bff"/></radialGradient>
+          <path id="ht" d="M0 5C-11-3-7-12 0-6 7-12 11-3 0 5Z"/>
+        </defs>
+        <g class="tail">
+          <path d="M176 182q42 4 38-32q-2-14-12-17" stroke="#3a1f5c" stroke-width="9" fill="none" stroke-linecap="round"/>
+          <path d="M201 116l4.500 9.500 10.500 1.200-7.800 7.200 2.100 10.300-9.300-5.200-9.300 5.200 2.100-10.300-7.800-7.200 10.500-1.200z" fill="#ff7ac3"/>
+        </g>
+        <g class="wing"><path d="M64 150C34 122 16 124 8 104c-3 26 3 46 15 56-6 2-9 8-9 15 14-7 31-3 50 2z" fill="url(#gw)"/></g>
+        <g transform="translate(240 0) scale(-1 1)"><g class="wing"><path d="M64 150C34 122 16 124 8 104c-3 26 3 46 15 56-6 2-9 8-9 15 14-7 31-3 50 2z" fill="url(#gw)"/></g></g>
+        <g class="ear"><path d="M56 114Q38 54 56 32q36 16 54 52z" fill="#1c0f2c"/><path d="M64 102q-9-36-1-50 20 12 32 32z" fill="#ff7ac3"/></g>
+        <g transform="translate(240 0) scale(-1 1)"><g class="ear" style="animation-delay:.25s"><path d="M56 114Q38 54 56 32q36 16 54 52z" fill="#1c0f2c"/><path d="M64 102q-9-36-1-50 20 12 32 32z" fill="#ff7ac3"/></g></g>
+        <ellipse cx="96" cy="208" rx="17" ry="9" fill="#1c0f2c"/><ellipse cx="144" cy="208" rx="17" ry="9" fill="#1c0f2c"/>
+        <ellipse cx="120" cy="144" rx="77" ry="68" fill="url(#gb)"/>
+        <ellipse cx="120" cy="178" rx="40" ry="26" fill="#7a4fb0" opacity=".35"/>
+        <path d="M110 84a12 12 0 1 0 20 0 10 10 0 1 1-20 0z" fill="#ffd3ee"/>
+        <g transform="translate(172 78) rotate(20)">
+          <path d="M0 0C-24-20-30 14 0 0Z" fill="#ff7ac3" stroke="#ffc0e3" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M0 0C24-20 30 14 0 0Z" fill="#ff7ac3" stroke="#ffc0e3" stroke-width="2" stroke-linejoin="round"/>
+          <use href="#ht" fill="#fff" transform="translate(0 1) scale(.75)"/>
+        </g>
+        <ellipse cx="70" cy="160" rx="12" ry="7" fill="#ff7ac3" opacity=".55"/><ellipse cx="170" cy="160" rx="12" ry="7" fill="#ff7ac3" opacity=".55"/>
+        <g class="face">
+          <g class="eyes-open">
+            <ellipse cx="92" cy="139" rx="15" ry="17" fill="#fff"/><ellipse cx="93" cy="141" rx="10.500" ry="12.500" fill="url(#gi)"/><circle cx="93" cy="142" r="5.500" fill="#1c0f2c"/><circle cx="97.500" cy="134" r="4.200" fill="#fff"/><circle cx="89" cy="147" r="2" fill="#fff"/>
+            <ellipse cx="148" cy="139" rx="15" ry="17" fill="#fff"/><ellipse cx="147" cy="141" rx="10.500" ry="12.500" fill="url(#gi)"/><circle cx="147" cy="142" r="5.500" fill="#1c0f2c"/><circle cx="151.500" cy="134" r="4.200" fill="#fff"/><circle cx="143" cy="147" r="2" fill="#fff"/>
+          </g>
+          <g class="eyes-happy" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"><path d="M78 144q14-20 28 0"/><path d="M134 144q14-20 28 0"/></g>
+          <g class="eyes-sleep" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round"><path d="M79 138q13 12 26 0"/><path d="M135 138q13 12 26 0"/></g>
+          <g class="eyes-wink">
+            <ellipse cx="92" cy="139" rx="15" ry="17" fill="#fff"/><ellipse cx="93" cy="141" rx="10.500" ry="12.500" fill="url(#gi)"/><circle cx="93" cy="142" r="5.500" fill="#1c0f2c"/><circle cx="97.500" cy="134" r="4.200" fill="#fff"/>
+            <path d="M134 144q14-20 28 0" fill="none" stroke="#fff" stroke-width="5.500" stroke-linecap="round"/>
+          </g>
+          <g class="eyes-heart" fill="#ff7ac3"><use href="#ht" transform="translate(92 142) scale(1.700)"/><use href="#ht" transform="translate(148 142) scale(1.700)"/></g>
+          <g class="brows" stroke="#e6d6ff" stroke-width="5" stroke-linecap="round"><path d="M76 114l30 10"/><path d="M164 114l-30 10"/></g>
+          <g class="m-smile"><path d="M109 160q5.500 8 11 0q5.500 8 11 0" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/><path d="M124 164l2.800 6 2.800-6z" fill="#fff"/></g>
+          <g class="m-open"><path d="M107 158q13 24 26 0z" fill="#ff4fa3" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><path d="M124 160l2.800 6 2.800-6z" fill="#fff"/></g>
+          <g class="m-pout"><path d="M111 167q9-9 18 0" fill="none" stroke="#fff" stroke-width="3.200" stroke-linecap="round"/></g>
+          <g class="m-o"><ellipse cx="120" cy="164" rx="4.500" ry="5.500" fill="#ff4fa3" stroke="#fff" stroke-width="2.500"/></g>
+        </g>
+        <g class="pill">
+          <g transform="rotate(-14 120 190)"><rect x="100" y="182" width="40" height="17" rx="8.500" fill="#fff"/><path d="M120 182h11.500a8.500 8.500 0 0 1 0 17H120z" fill="#ff7ac3"/></g>
+        </g>
+        <ellipse cx="97" cy="192" rx="10" ry="8" fill="#3a1f5c"/><ellipse cx="143" cy="192" rx="10" ry="8" fill="#3a1f5c"/>
+        <g class="fx">
+          <g class="fx-hearts" fill="#ff7ac3"><use href="#ht" transform="translate(40 70) scale(1.300)"/><path d="M200 60c-9-7-6-14 0-9 6-5 9 2 0 9z"/><path d="M120 30c-9-7-6-14 0-9 6-5 9 2 0 9z" fill="#c79bff"/></g>
+          <g class="fx-zzz" fill="#c79bff" font-family="Fredoka,sans-serif" font-weight="700"><text x="186" y="70" font-size="18">z</text><text x="200" y="52" font-size="22">z</text><text x="216" y="30" font-size="26">z</text></g>
+          <g class="fx-mad" stroke="#ff4fa3" stroke-width="4" stroke-linecap="round" fill="none"><path d="M50 80q6 1 6 7M66 80q-6 1-6 7M50 94q6-1 6-7M66 94q-6-1-6-7"/></g>
+        </g>
+      </svg>
+    </button>
+  </section>
+
+  <section class="doses" id="doses"></section>
+  <div class="status" id="status"></div>
+  <button class="go" id="go"></button>
+  <div class="under">
+    <button class="link" id="undo" hidden>Oops, undo</button>
+    <button class="link hot" id="bell" hidden>Turn on reminders</button>
+  </div>
+</main>
+
+<div class="veil" id="veil"></div>
+
+<section class="sheet" id="calSheet" aria-label="History">
+  <div class="grab"></div>
+  <h2>Your pill diary</h2>
+  <div class="cal-head"><button class="icon" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="calTitle"></b><button class="icon" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
+  <div class="cal" id="cal"></div>
+  <div class="stats"><div><b id="stStreak">0</b><span>day streak</span></div><div><b id="stBest">0</b><span>best streak</span></div><div><b id="stTotal">0</b><span>pills taken</span></div></div>
+</section>
+
+<section class="sheet" id="setSheet" aria-label="Settings">
+  <div class="grab"></div>
+  <h2>Settings</h2>
+  <p>Everything saves as you type.</p>
+
+  <div id="installBox" hidden>
+    <p style="margin:0;padding:12px 14px;border-radius:16px;background:rgba(255,122,195,.12);color:var(--lilac)">
+      <b>Put me on the Home Screen first.</b> In Safari tap the Share button, then “Add to Home Screen”. Open me from the new icon and reminders will work.</p>
+  </div>
+  <button class="btn main" id="bell2">Turn on reminders</button>
+  <button class="btn" id="testPush" hidden>Send a test reminder</button>
+  <div class="note" id="pushNote"></div>
+
+  <hr>
+  <div class="row">
+    <div><label for="t1">First pill</label><input type="time" id="t1"></div>
+    <div><label for="t2">Second pill</label><input type="time" id="t2"></div>
+  </div>
+  <div class="row">
+    <div><label for="gap">Hours apart <small>(minimum)</small></label><input type="number" id="gap" min="1" max="23" step="0.5" inputmode="decimal"></div>
+    <div><label for="nudge">Nudge every <small>(minutes)</small></label><input type="number" id="nudge" min="5" max="180" step="5" inputmode="numeric"></div>
+  </div>
+  <div class="note">Check the times and the gap against the prescription. This app only follows the numbers you set here.</div>
+
+  <hr>
+  <label for="names">What she gets called <small>(one per line)</small></label>
+  <textarea id="names"></textarea>
+  <label for="notes">Little notes from you <small>(one per line, they pop up at random)</small></label>
+  <textarea id="notes" placeholder="I'm so proud of you&#10;Can't wait to see you"></textarea>
+  <div class="row">
+    <div><label for="from">Your name <small>(signs the notes)</small></label><input type="text" id="from" autocomplete="off"></div>
+    <div><label for="petName">Mascot name</label><input type="text" id="petName" autocomplete="off"></div>
+  </div>
+
+  <hr>
+  <label>Mascot pictures <small>(optional, replaces the drawn one)</small></label>
+  <div class="pics" id="pics"></div>
+  <div class="note">Tap a square to pick a picture from Photos. Transparent PNGs look best. Tap a filled square to clear it.</div>
+</section>
+
+<script>
+/* ---------- config (filled in at deploy) ---------- */
+const CFG = { api: "https://oqtmrvrnpqzphwlwpnwo.supabase.co/functions/v1/pill", vapid: localStorage.getItem("pp.vapid") || "" };
+if (CFG.api && !CFG.vapid) fetch(CFG.api + "/key").then(r => r.json()).then(j => { if (j.key) { CFG.vapid = j.key; localStorage.setItem("pp.vapid", j.key); bellUI(); } }).catch(() => {});
+
+/* ---------- state ---------- */
+const MIN = 60000, H = 3600000, DAY = 86400000;
+const DEF = { times: ["00:00", "08:00"], gapH: 6, nudgeM: 30,
+  names: ["cutie girl", "pretty girl", "my love", "sweet girl", "gorgeous"], notes: [], from: "", pet: "Nyxie" };
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+let S = Object.assign({}, DEF, load("pp.settings", {}));
+let takes = load("pp.takes", []);
+let pics = load("pp.pics", {});
+let devId = localStorage.getItem("pp.id");
+if (!devId) { devId = crypto.randomUUID(); localStorage.setItem("pp.id", devId); }
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const nick = () => pick(S.names.length ? S.names : DEF.names);
+
+/* ---------- schedule maths ---------- */
+const tmin = s => { const [a, b] = s.split(":").map(Number); return a * 60 + b; };
+function plan() {
+  const t = S.times.map(tmin).sort((a, b) => a - b), g1 = t[1] - t[0], g2 = 1440 - g1;
+  // the "pill day" turns over in the middle of the longer gap, so a late dose still counts for its day
+  return g2 >= g1 ? { anchor: Math.round(t[1] + g2 / 2) % 1440, order: [t[0], t[1]] }
+                  : { anchor: Math.round(t[0] + g1 / 2), order: [t[1], t[0]] };
+}
+const atMin = (d, m) => { const x = new Date(d); x.setHours(0, m, 0, 0); return x; };
+function cycleStart(now) {
+  const P = plan(); let d = atMin(now, P.anchor);
+  if (d.getTime() > now) { d.setDate(d.getDate() - 1); d = atMin(d, P.anchor); }
+  return d.getTime();
+}
+const nextCycle = cs => cycleStart(cs + DAY + 2 * H);
+function slotsOf(cs) {
+  return plan().order.map(m => { let d = atMin(cs, m); if (d.getTime() < cs) { d.setDate(d.getDate() + 1); d = atMin(d, m); } return d.getTime(); });
+}
+function view(now) {
+  const cs = cycleStart(now), ce = nextCycle(cs), slots = slotsOf(cs);
+  const mine = takes.filter(t => t >= cs && t < ce), k = Math.min(mine.length, 2);
+  const last = takes.length ? takes[takes.length - 1] : 0, allowedAt = last ? last + S.gapH * H : 0;
+  let state, next = null; const due = k < 2 ? Math.max(slots[k], allowedAt) : 0;   // a late first pill pushes the second one back
+  if (k >= 2) { state = "done"; next = Math.max(slotsOf(ce)[0], allowedAt); }
+  else if (now < allowedAt) state = "wait";
+  else if (now < due - 90 * MIN) state = "early";
+  else if (now <= due + 20 * MIN) state = "due";
+  else state = "late";
+  return { cs, ce, slots, mine, k, allowedAt, state, next, due };
+}
+function slotName(ts) {
+  const d = new Date(ts), m = d.getHours() * 60 + d.getMinutes();
+  if (m === 0) return "Midnight"; if (m === 720) return "Noon";
+  return m < 300 ? "Night" : m < 720 ? "Morning" : m < 1020 ? "Afternoon" : m < 1260 ? "Evening" : "Night";
+}
+const fmtT = ts => new Date(ts).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+function fmtD(ms) {
+  const m = Math.max(1, Math.ceil(ms / MIN)), h = Math.floor(m / 60), r = m % 60;
+  return h ? (r ? `${h}h ${r}m` : `${h}h`) : `${m}m`;
+}
+const dkey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
+function tally() { const m = {}; for (const t of takes) { const k = dkey(cycleStart(t) + 12 * H); m[k] = (m[k] || 0) + 1; } return m; }
+function streaks(now) {
+  const m = tally(); let cs = cycleStart(now), cur = 0;
+  if ((m[dkey(cs + 12 * H)] || 0) >= 2) cur++;
+  for (let i = 0; i < 800; i++) { cs = cycleStart(cs - 2 * H); if ((m[dkey(cs + 12 * H)] || 0) >= 2) cur++; else break; }
+  let best = 0, run = 0, prev = null;
+  Object.keys(m).filter(k => m[k] >= 2).map(k => { const [y, mo, d] = k.split("-").map(Number); return new Date(y, mo - 1, d).getTime(); })
+    .sort((a, b) => a - b).forEach(t => { run = prev !== null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; });
+  return { cur, best: Math.max(best, cur) };
+}
+
+/* ---------- words ---------- */
+const L = {
+  hello: ["Hi {n}! I'm {p}, your tiny pill guardian. I'll keep track so you don't have to."],
+  due: ["Psst, {n}. It's pill time! Take it and tap the button for me.", "Pill o'clock, {n}! I'm holding it for you, look.",
+        "Hey {n}, your {s} pill is ready. Quick sip of water and done!", "It's time, {n}. One tiny pill, then back to being adorable."],
+  late: ["{n}... you forgot me. Take your pill, pretty please?", "Hmph. Someone is late. It's okay {n}, take it now and I forgive you.",
+         "I've been waiting, {n}! Pill first, then cuddles.", "Still here, still holding your pill, {n}. Go go go!"],
+  early: ["Nothing to do right now, {n}. Go be cute somewhere.", "You're all caught up for now, {n}. I'll call you when it's time.",
+          "No pill yet, {n}. Drink some water for me though.", "I'm on watch, {n}. You relax."],
+  wait: ["Not yet, {n}! Too close to the last one. I'm counting for you.", "Patience, {n}. I'll tell you the second it's safe.",
+         "We wait together, {n}. I'm very good at waiting."],
+  done: ["Both pills done! You're amazing, {n}.", "All finished for today, {n}. I'm so proud of you!",
+         "Two for two! Best girl award goes to {n}.", "Done and done. Now go get spoiled, {n}."],
+  doneNight: ["All done, {n}. Sleep tight, I'll guard your dreams.", "Good girl, {n}. Now sleepy time for both of us."],
+  took: ["Yay! Good job, {n}!", "That's my girl! So proud of you, {n}.", "Gulp! Done. You're the cutest, {n}.", "Perfect, {n}! One step closer to feeling great."],
+  nope: ["Ah ah ah, not yet {n}! Wait a little longer.", "Too soon, {n}! I'm keeping you safe."],
+  sure: ["It's early for this one, {n}. Tap again if you really took it."],
+  boop: ["Hehe, that tickles, {n}!", "Boop! You're my favourite human, {n}.", "Did you drink water today, {n}?", "You look extra pretty today, {n}.",
+         "I was just thinking about you, {n}.", "Mwah! Okay back to guard duty."],
+  undo: ["Okay, I took that one back, {n}."]
+};
+const say = (key, extra) => pick(L[key]).replace(/\{n\}/g, nick()).replace(/\{p\}/g, S.pet || "Nyxie").replace(/\{s\}/g, (extra || "").toLowerCase()).replace(/^./, c => c.toUpperCase());
+function pushText(kind, slot) {
+  const n = nick(), s = slot.toLowerCase(), p = S.pet || "Nyxie";
+  const first = [[`Pill time, ${n}!`, `${p} here. Your ${s} pill is ready. Take it and tap me!`],
+                 [`Psst, ${n}`, `It's time for your ${s} pill. I'm holding it for you.`]];
+  const more = [[`${n}, you forgot me`, `Your ${s} pill is still waiting. Pretty please?`],
+                [`Hmph. Still waiting, ${n}`, `Take your ${s} pill and I'll forgive you instantly.`],
+                [`${p} is getting worried`, `${n}, your ${s} pill! Then tap the button so I can relax.`]];
+  const safe = [[`Okay ${n}, it's safe now!`, `Enough time has passed. You can take your ${s} pill.`]];
+  const [title, body] = pick(kind === 0 ? first : kind === "safe" ? safe : more);
+  return { title: title[0].toUpperCase() + title.slice(1), body: body[0].toUpperCase() + body.slice(1) };
+}
+
+/* ---------- mascot + bubble ---------- */
+let mood = "idle", lastState = "", armed = 0, lockUntil = 0;
+function setMood(m, hold) {
+  mood = m; $("pet").dataset.mood = m; if (hold !== undefined) $("pet").dataset.hold = hold ? "1" : "0";
+  const slot = { happy: "happy", love: "happy", sulk: "sulk", sleepy: "sleepy" }[m] || "idle";
+  const src = pics[slot] || pics.idle, img = $("petimg");
+  if (src) { img.src = src; img.style.display = "block"; $("pet").style.display = "none"; }
+  else { img.style.display = "none"; $("pet").style.display = ""; }
+}
+function bubble(text, from) {
+  const b = $("bubble"); b.innerHTML = ""; if (from) { const s = document.createElement("small"); s.textContent = from; b.append(s); }
+  b.append(text); b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+}
+function fling(cls) { const w = $("petwrap"); w.classList.remove("hop", "no"); void w.offsetWidth; w.classList.add(cls); }
+
+/* ---------- render ---------- */
+function render(force) {
+  const now = Date.now(), v = view(now), d = new Date(now);
+  const h = d.getHours();
+  $("hello").textContent = (h < 5 ? "Hey night owl" : h < 12 ? "Good morning" : h < 18 ? "Hello" : "Good evening") + ", " + (S.names[0] || "cutie");
+  $("today").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
+  $("streak").textContent = streaks(now).cur;
+
+  $("doses").innerHTML = "";
+  v.slots.forEach((at, i) => {
+    const el = document.createElement("div"), taken = i < v.k, cur = i === v.k && (v.state === "due" || v.state === "late");
+    el.className = "dose" + (taken ? " taken" : cur ? " now" : "");
+    const sub = taken ? "Taken " + fmtT(v.mine[i]) : cur ? (v.state === "late" ? fmtD(now - v.due) + " late" : "It's time") : fmtT(at);
+    el.innerHTML = `<div class="cap"><i></i></div><div><b>${slotName(at)}</b><span>${sub}</span></div>`;
+    $("doses").append(el);
+  });
+
+  const go = $("go"), heart = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21C4 14.5 2 11 2 7.800 2 5 4.200 3 6.800 3c2 0 3.800 1.100 5.200 3 1.400-1.900 3.200-3 5.200-3C19.800 3 22 5 22 7.800c0 3.200-2 6.700-10 13.200z"/></svg>';
+  const sn = v.k < 2 ? slotName(v.slots[v.k]) : "";
+  let st = "";
+  go.className = "go";
+  if (v.state === "done") { go.innerHTML = "Both taken"; go.classList.add("off"); st = `Next pill at <b>${fmtT(v.next)}</b>`; }
+  else if (v.state === "wait") { go.innerHTML = "Not yet · " + fmtD(v.allowedAt - now); go.classList.add("off"); st = `Safe to take again at <b>${fmtT(v.allowedAt)}</b>`; }
+  else if (v.state === "early") { go.innerHTML = heart + "I took it"; go.classList.add("off"); st = `${sn} pill at <b>${fmtT(v.slots[v.k])}</b>, in ${fmtD(v.slots[v.k] - now)}`; }
+  else { go.innerHTML = heart + "I took it"; go.classList.add("pulse"); st = v.state === "late" ? `${sn} pill is <b>${fmtD(now - v.due)} late</b>` : `${sn} pill, <b>right now</b>`; }
+  $("status").innerHTML = st;
+  $("undo").hidden = !(v.k > 0);
+
+  if ((v.state !== lastState || force) && now >= lockUntil) {
+    lastState = v.state; armed = 0;
+    const night = h >= 22 || h < 6;
+    if (!takes.length && v.state !== "due" && v.state !== "late") { setMood("idle", false); bubble(say("hello")); }
+    else if (v.state === "done") { setMood(night ? "sleepy" : "love", false); bubble(say(night ? "doneNight" : "done")); }
+    else if (v.state === "wait") { setMood("wink", false); bubble(say("wait")); }
+    else if (v.state === "early") { setMood(night ? "sleepy" : "idle", false); maybeNote() || bubble(say("early")); }
+    else if (v.state === "due") { setMood("idle", true); bubble(say("due", sn)); }
+    else { setMood("sulk", true); bubble(say("late", sn)); }
+  }
+  bellUI();
+}
+function maybeNote() {
+  if (!S.notes.length || Math.random() > .5) return false;
+  bubble(pick(S.notes), S.from ? "from " + S.from : "a little note"); return true;
+}
+
+/* ---------- actions ---------- */
+function commit() { takes.sort((a, b) => a - b); takes = takes.filter(t => t > Date.now() - 500 * DAY); save("pp.takes", takes); sync(); }
+$("go").onclick = e => {
+  const now = Date.now(), v = view(now);
+  if (v.state === "wait") { fling("no"); setMood("wink"); bubble(say("nope")); return; }
+  if (v.state === "done") { fling("hop"); bubble(say("done")); return; }
+  if (v.state === "early" && now - armed > 7000) { armed = now; fling("no"); bubble(say("sure")); $("go").classList.remove("off"); return; }
+  takes.push(now); commit();
+  lockUntil = now + 4500; setMood("happy", false); fling("hop"); bubble(say("took"));
+  const r = $("go").getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 46);
+  render(); setTimeout(() => render(true), 4600);
+};
+$("undo").onclick = () => {
+  const v = view(Date.now()); if (!v.k) return;
+  takes.splice(takes.lastIndexOf(v.mine[v.mine.length - 1]), 1); commit(); lockUntil = 0; render(true); bubble(say("undo"));
+};
+$("petwrap").onclick = () => {
+  fling("hop"); const r = $("petwrap").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * .3, 12);
+  if (!maybeNote()) bubble(say("boop"));
+  const was = mood; if (was === "idle" || was === "sleepy") { setMood("happy"); setTimeout(() => mood === "happy" && render(true), 2200); lastState = ""; lockUntil = Date.now() + 2200; }
+};
+
+/* ---------- sheets ---------- */
+let calAt = new Date();
+function openSheet(id) { $("veil").classList.add("on"); $(id).classList.add("on"); }
+function closeSheets() { $("veil").classList.remove("on"); document.querySelectorAll(".sheet").forEach(s => s.classList.remove("on")); render(true); }
+$("veil").onclick = closeSheets;
+document.querySelectorAll(".sheet").forEach(s => {           // swipe down to close
+  let y0 = null; s.addEventListener("touchstart", e => { y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+  s.addEventListener("touchend", e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) closeSheets(); }, { passive: true });
+});
+$("openCal").onclick = () => { calAt = new Date(); drawCal(); openSheet("calSheet"); };
+$("calPrev").onclick = () => { calAt.setMonth(calAt.getMonth() - 1, 1); drawCal(); };
+$("calNext").onclick = () => { calAt.setMonth(calAt.getMonth() + 1, 1); drawCal(); };
+function drawCal() {
+  const m = tally(), y = calAt.getFullYear(), mo = calAt.getMonth(), c = $("cal"), now = Date.now();
+  const todayKey = dkey(cycleStart(now) + 12 * H), first = takes.length ? cycleStart(takes[0]) : now;
+  $("calTitle").textContent = calAt.toLocaleDateString([], { month: "long", year: "numeric" });
+  c.innerHTML = ["M", "T", "W", "T", "F", "S", "S"].map(d => `<em>${d}</em>`).join("");
+  const lead = (new Date(y, mo, 1).getDay() + 6) % 7, n = new Date(y, mo + 1, 0).getDate();
+  for (let i = 0; i < lead; i++) c.insertAdjacentHTML("beforeend", '<div class="day blank"></div>');
+  for (let d = 1; d <= n; d++) {
+    const k = y + "-" + (mo + 1) + "-" + d, cnt = Math.min(m[k] || 0, 2), t = new Date(y, mo, d, 12).getTime();
+    const inRange = t >= first - DAY && t <= now + DAY;
+    c.insertAdjacentHTML("beforeend", `<div class="day ${cnt === 2 ? "full" : cnt ? "half" : ""} ${k === todayKey ? "today" : ""}">${d}` +
+      (inRange ? `<div class="dots"><i class="${cnt > 0 ? "y" : ""}"></i><i class="${cnt > 1 ? "y" : ""}"></i></div>` : "") + "</div>");
+  }
+  const s = streaks(now); $("stStreak").textContent = s.cur; $("stBest").textContent = s.best; $("stTotal").textContent = takes.length;
+}
+
+/* settings */
+const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
+function fillSettings() {
+  $("t1").value = S.times[0]; $("t2").value = S.times[1]; $("gap").value = S.gapH; $("nudge").value = S.nudgeM;
+  $("names").value = S.names.join("\n"); $("notes").value = S.notes.join("\n"); $("from").value = S.from; $("petName").value = S.pet;
+  drawPics();
+}
+function readSettings() {
+  if ($("t1").value && $("t2").value && $("t1").value !== $("t2").value) S.times = [$("t1").value, $("t2").value];
+  const g = parseFloat($("gap").value); if (g >= 1 && g <= 23) S.gapH = g;
+  const nd = parseInt($("nudge").value); if (nd >= 5 && nd <= 180) S.nudgeM = nd;
+  S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
+  save("pp.settings", S); sync();
+}
+["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName"].forEach(id => $(id).addEventListener("input", readSettings));
+$("openSet").onclick = () => { fillSettings(); openSheet("setSheet"); };
+const PICS = [["idle", "Normal"], ["happy", "Happy"], ["sulk", "Grumpy"], ["sleepy", "Sleepy"]];
+function drawPics() {
+  const box = $("pics"); box.innerHTML = "";
+  PICS.forEach(([k, name]) => {
+    const el = document.createElement("div"); el.className = "pic"; el.textContent = name;
+    if (pics[k]) { const i = new Image(); i.src = pics[k]; i.alt = name; el.append(i); el.onclick = () => { delete pics[k]; save("pp.pics", pics); drawPics(); setMood(mood); }; }
+    else { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = "pic-" + k; inp.setAttribute("aria-label", name + " picture");
+      inp.onchange = () => { const f = inp.files[0]; if (!f) return; const img = new Image();
+        img.onload = () => { const s = Math.min(1, 480 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+          cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height);
+          pics[k] = cv.toDataURL("image/png"); try { save("pp.pics", pics); } catch { delete pics[k]; alert("That picture is too big to keep. Try a smaller one."); }
+          URL.revokeObjectURL(img.src); drawPics(); setMood(mood); };
+        img.src = URL.createObjectURL(f); };
+      el.append(inp); }
+    box.append(el);
+  });
+}
+
+/* ---------- reminders ---------- */
+function buildReminders(now) {
+  const out = [], v = view(now); let cs = v.cs;
+  for (let c = 0; c < 7; c++) {
+    const slots = slotsOf(cs), ce = nextCycle(cs); let prevDue = 0;
+    slots.forEach((at, i) => {
+      if (c === 0 && i < v.k) return;
+      let due = Math.max(at, v.allowedAt, prevDue ? prevDue + S.gapH * H : 0); prevDue = due;
+      const shifted = due > at, name = slotName(at);
+      [0, 1, 2, 4].forEach(n => { const t = due + n * S.nudgeM * MIN; if (t > now && t < ce + 2 * H) out.push({ at: t, ...pushText(n === 0 ? (shifted ? "safe" : 0) : n, name) }); });
+    });
+    cs = ce;
+  }
+  return out.sort((a, b) => a.at - b.at).slice(0, 80);
+}
+let sub = null, syncT = 0;
+function sync() {
+  if (!CFG.api) return; clearTimeout(syncT);
+  syncT = setTimeout(() => {
+    fetch(CFG.api + "/sync", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ id: devId, sub: sub ? sub.toJSON() : null, reminders: buildReminders(Date.now()) }) }).catch(() => {});
+  }, 400);
+}
+const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
+const canPush = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && !!CFG.vapid;
+function bellUI() {
+  const on = !!sub && Notification.permission === "granted";
+  const needInstall = isIOS && !standalone();
+  $("bell").hidden = on || (!needInstall && !canPush());
+  $("bell").textContent = needInstall ? "Set up reminders" : "Turn on reminders";
+  $("installBox").hidden = !needInstall; $("bell2").hidden = on || needInstall || !canPush(); $("testPush").hidden = !on;
+  $("pushNote").textContent = on ? "Reminders are on for this phone." : needInstall ? "" :
+    !canPush() ? "This browser can't show reminders." : (window.Notification && Notification.permission === "denied") ? "Notifications are blocked. Allow them in iPhone Settings, Notifications." : "";
+}
+const b64 = s => Uint8Array.from(atob((s + "=".repeat((4 - s.length % 4) % 4)).replace(/-/g, "+").replace(/_/g, "/")), c => c.charCodeAt(0));
+async function enablePush() {
+  if (isIOS && !standalone()) { fillSettings(); openSheet("setSheet"); return; }
+  if (!canPush()) return;
+  try {
+    const perm = await Notification.requestPermission(); if (perm !== "granted") { bellUI(); return; }
+    const reg = await navigator.serviceWorker.ready;
+    sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(CFG.vapid) });
+    sync(); bellUI(); fling("hop"); bubble("Reminders are on! I'll poke you when it's time, " + nick() + ".");
+  } catch (err) { $("pushNote").textContent = "Couldn't turn reminders on: " + err.message; }
+}
+$("bell").onclick = enablePush; $("bell2").onclick = enablePush;
+$("testPush").onclick = () => {
+  $("pushNote").textContent = "Sending...";
+  fetch(CFG.api + "/test", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: devId, sub: sub.toJSON(), name: nick(), pet: S.pet }) })
+    .then(r => r.json()).then(j => { $("pushNote").textContent = j.ok ? "Sent! It should pop up in a few seconds." : "That didn't work: " + (j.error || "unknown error"); })
+    .catch(() => { $("pushNote").textContent = "Couldn't reach the reminder service. Check the internet connection."; });
+};
+if ("serviceWorker" in navigator) {
+  navigator.serviceWorker.register("sw.js").then(() => navigator.serviceWorker.ready).then(async reg => {
+    if ("PushManager" in window) { sub = await reg.pushManager.getSubscription(); sync(); bellUI(); }
+  }).catch(() => {});
+}
+
+/* ---------- sky + sparkles ---------- */
+const cv = $("sky"), cx = cv.getContext("2d"); let W, Hh, stars = [], bits = [];
+const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function size() { const r = Math.min(devicePixelRatio || 1, 2); W = innerWidth; Hh = innerHeight; cv.width = W * r; cv.height = Hh * r; cx.setTransform(r, 0, 0, r, 0, 0);
+  stars = Array.from({ length: 70 }, () => ({ x: Math.random() * W, y: Math.random() * Hh, r: Math.random() * 1.4 + .3, p: Math.random() * 6.28, s: Math.random() * .8 + .3, c: Math.random() < .3 ? "#ff9fd6" : "#e6d6ff" })); }
+function heartPath(x, y, s) { cx.beginPath(); cx.moveTo(x, y + s * .9); cx.bezierCurveTo(x - s * 2, y - s * .5, x - s * 1.2, y - s * 2, x, y - s); cx.bezierCurveTo(x + s * 1.2, y - s * 2, x + s * 2, y - s * .5, x, y + s * .9); cx.fill(); }
+function burst(x, y, n) {
+  if (calm) return;
+  for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (Math.random() - .5) * 2.4, v = Math.random() * 9 + 4;
+    bits.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, s: Math.random() * 5 + 3, life: 1, c: pick(["#ff7ac3", "#ff4fa3", "#c79bff", "#fff"]), star: Math.random() < .3 }); }
+}
+function frame(t) {
+  cx.clearRect(0, 0, W, Hh);
+  for (const s of stars) { cx.globalAlpha = .25 + .55 * Math.abs(Math.sin(t / 1000 * s.s + s.p)); cx.fillStyle = s.c; cx.beginPath(); cx.arc(s.x, s.y, s.r, 0, 6.29); cx.fill(); }
+  for (const b of bits) { b.x += b.vx; b.y += b.vy; b.vy += .32; b.vx *= .985; b.life -= .013; cx.globalAlpha = Math.max(b.life, 0); cx.fillStyle = b.c;
+    if (b.star) { cx.beginPath(); cx.arc(b.x, b.y, b.s * .45, 0, 6.29); cx.fill(); } else heartPath(b.x, b.y, b.s); }
+  bits = bits.filter(b => b.life > 0); cx.globalAlpha = 1;
+  if (!calm || bits.length) requestAnimationFrame(frame);
+}
+addEventListener("resize", size); size(); requestAnimationFrame(frame);
+
+/* ---------- go ---------- */
+render(true); setInterval(render, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastState = ""; render(true); sync(); } });
+</script>
+</body>
+</html>
