@@ -31,6 +31,9 @@ async function keyOf(code: string) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nyxie:" + code));
   return Array.from(new Uint8Array(h)).map((b) => b.toString(16).padStart(2, "0")).join("");
 }
+const str = (v: unknown, max: number) => typeof v === "string" ? v.slice(0, max) : "";
+const list = (v: unknown, items: number, max: number) =>
+  Array.isArray(v) ? v.filter((x) => typeof x === "string" && x.trim()).slice(0, items).map((x) => (x as string).slice(0, max)) : [];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -43,17 +46,24 @@ Deno.serve(async (req) => {
         const code = url.searchParams.get("code") ?? "";
         if (code.length < 4) return json({ ok: false, error: "the code needs at least 4 characters" }, 400);
         const { data } = await sb.from("pill_pics").select("data").eq("key", await keyOf(code)).maybeSingle();
-        return json({ ok: true, pics: data?.data ?? null });
+        const d = (data?.data ?? null) as Record<string, unknown> | null;
+        if (!d) return json({ ok: true, pics: null, look: null });
+        // rows saved before names were synced hold the pictures at the top level
+        const pics = d.pics ?? (d.look ? {} : d);
+        return json({ ok: true, pics, look: d.look ?? null });
       }
       const raw = await req.text();
       if (raw.length > 6_000_000) return json({ ok: false, error: "those pictures are too big" }, 413);
       const b = JSON.parse(raw);
       if (!b.code || String(b.code).length < 4) return json({ ok: false, error: "the code needs at least 4 characters" }, 400);
-      const pics = b.pics && typeof b.pics === "object" ? b.pics : {};
-      for (const v of Object.values(pics)) {
+      const pics: Record<string, string> = {};
+      for (const [k, v] of Object.entries(b.pics && typeof b.pics === "object" ? b.pics : {})) {
         if (typeof v !== "string" || !v.startsWith("data:image/")) return json({ ok: false, error: "bad picture" }, 400);
+        pics[String(k).slice(0, 20)] = v;
       }
-      const { error } = await sb.from("pill_pics").upsert({ key: await keyOf(String(b.code)), data: pics, updated_at: new Date().toISOString() });
+      const L = b.look && typeof b.look === "object" ? b.look : {};
+      const look = { pet: str(L.pet, 40), from: str(L.from, 40), names: list(L.names, 30, 60), notes: list(L.notes, 60, 200) };
+      const { error } = await sb.from("pill_pics").upsert({ key: await keyOf(String(b.code)), data: { pics, look }, updated_at: new Date().toISOString() });
       return json({ ok: !error, error: error?.message });
     }
     if (path === "sync") {

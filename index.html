@@ -318,13 +318,13 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
   <label>Mascot pictures <small>(optional, replaces the drawn one)</small></label>
   <div class="pics" id="pics"></div>
   <div class="note">Tap a square to pick a picture from Photos. Transparent PNGs look best. Tap a filled square to clear it.</div>
-  <label for="syncCode">Picture sync code <small>(type the same code on both phones)</small></label>
+  <label for="syncCode">Sync code <small>(pictures and words, same code on both phones)</small></label>
   <input type="text" id="syncCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. ourlittlesecret">
-  <button class="btn main" id="pushPics">Send my pictures</button>
-  <button class="btn" id="pullPics">Get the pictures</button>
-  <div class="note" id="syncNote">Pick your pictures, type a code, then tap Send. The pictures go to your own reminder service, not into the app.</div>
+  <button class="btn main" id="pushPics">Send to her phone</button>
+  <button class="btn" id="pullPics">Get from the other phone</button>
+  <div class="note" id="syncNote">Type a code and your pictures, mascot name, nicknames and notes are sent to your own reminder service, not into the app. The pill times stay set on each phone.</div>
   <div id="shareBox" hidden>
-    <label for="shareLink">Her link <small>(opens with your pictures already set)</small></label>
+    <label for="shareLink">Her link <small>(opens with everything already set)</small></label>
     <input type="text" id="shareLink" readonly>
     <button class="btn" id="copyLink">Copy her link</button>
   </div>
@@ -554,13 +554,14 @@ function fillSettings() {
   drawPics();
 }
 function readSettings() {
+  const before = JSON.stringify([S.syncCode, lookOf()]);
   if ($("t1").value && $("t2").value && $("t1").value !== $("t2").value) S.times = [$("t1").value, $("t2").value];
   const g = parseFloat($("gap").value); if (g >= 1 && g <= 23) S.gapH = g;
   const nd = parseInt($("nudge").value); if (nd >= 5 && nd <= 180) S.nudgeM = nd;
   S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
-  const codeWas = S.syncCode; S.syncCode = $("syncCode").value.trim();
-  if (S.syncCode !== codeWas) { showShare(); if (Object.keys(pics).length) savePics(true); }
+  S.syncCode = $("syncCode").value.trim();
   save("pp.settings", S); sync();
+  if (JSON.stringify([S.syncCode, lookOf()]) !== before) { showShare(); pushShared(); }
 }
 ["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName", "syncCode"].forEach(id => $(id).addEventListener("input", readSettings));
 $("openSet").onclick = () => { fillSettings(); showShare(); openSheet("setSheet"); };
@@ -583,39 +584,52 @@ function drawPics() {
   });
 }
 
-/* ---------- picture sync ---------- */
-let picT = 0;
+/* ---------- shared look: pictures and words ---------- */
+const lookOf = () => ({ pet: S.pet, from: S.from, names: S.names, notes: S.notes });
+let shareT = 0;
 function savePics(push) {
   try { save("pp.pics", pics); } catch { return false; }
-  if (push && S.syncCode && CFG.api) {
-    clearTimeout(picT);
-    picT = setTimeout(() => {
-      $("syncNote").textContent = "Sending pictures...";
-      fetch(CFG.api + "/pics", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: S.syncCode, pics }) })
-        .then(r => r.json()).then(j => { $("syncNote").textContent = j.ok ? "Pictures sent. Now send her the link below." : "Couldn't send: " + (j.error || "unknown error"); })
-        .catch(() => { $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
-    }, 700);
-  }
+  if (push) pushShared();
   return true;
+}
+function pushShared() {
+  if (!S.syncCode || !CFG.api) return;
+  clearTimeout(shareT);
+  shareT = setTimeout(() => {
+    $("syncNote").textContent = "Sending...";
+    fetch(CFG.api + "/pics", { method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ code: S.syncCode, pics, look: lookOf() }) })
+      .then(r => r.json()).then(j => { $("syncNote").textContent = j.ok ? "Sent. Now send her the link below." : "Couldn't send: " + (j.error || "unknown error"); })
+      .catch(() => { $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
+  }, 700);
 }
 function pullPics(loud) {
   if (!S.syncCode || !CFG.api) { if (loud) $("syncNote").textContent = "Type a code first, the same one on both phones."; return; }
   if (loud) $("syncNote").textContent = "Looking...";
   fetch(CFG.api + "/pics?code=" + encodeURIComponent(S.syncCode)).then(r => r.json()).then(j => {
     if (!j.ok) { if (loud) $("syncNote").textContent = "Couldn't look: " + (j.error || "unknown error"); return; }
-    if (!j.pics || !Object.keys(j.pics).length) { if (loud) $("syncNote").textContent = "No pictures saved under that code yet."; return; }
-    if (JSON.stringify(j.pics) === JSON.stringify(pics)) { if (loud) $("syncNote").textContent = "Already up to date."; return; }
-    pics = j.pics;
-    if (!savePics(false)) { if (loud) $("syncNote").textContent = "Those pictures are too big for this phone to keep."; return; }
-    drawPics(); setMood(mood);
-    if (loud) $("syncNote").textContent = "Got them!";
+    const gotPics = j.pics && Object.keys(j.pics).length, gotLook = j.look && (j.look.pet || j.look.names?.length || j.look.notes?.length);
+    if (!gotPics && !gotLook) { if (loud) $("syncNote").textContent = "Nothing saved under that code yet."; return; }
+    let changed = false;
+    if (gotPics && JSON.stringify(j.pics) !== JSON.stringify(pics)) {
+      const was = pics; pics = j.pics;
+      if (!savePics(false)) { pics = was; if (loud) $("syncNote").textContent = "Those pictures are too big for this phone to keep."; return; }
+      drawPics(); setMood(mood); changed = true;
+    }
+    // never overwrite words while they are being typed in the open settings sheet
+    if (gotLook && !$("setSheet").classList.contains("on") && JSON.stringify(j.look) !== JSON.stringify(lookOf())) {
+      if (j.look.pet) S.pet = j.look.pet;
+      if (j.look.names.length) S.names = j.look.names;
+      S.notes = j.look.notes; S.from = j.look.from;
+      save("pp.settings", S); lastState = ""; render(true); changed = true;
+    }
+    if (loud) $("syncNote").textContent = changed ? "Got them!" : "Already up to date.";
   }).catch(() => { if (loud) $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
 }
 $("pullPics").onclick = () => pullPics(true);
 $("pushPics").onclick = () => {
   if (!S.syncCode) { $("syncNote").textContent = "Type a code first, then tap Send."; return; }
-  if (!Object.keys(pics).length) { $("syncNote").textContent = "Pick at least one picture above first."; return; }
-  savePics(true);
+  pushShared();
 };
 function showShare() {
   const on = !!S.syncCode;
