@@ -320,8 +320,14 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
   <div class="note">Tap a square to pick a picture from Photos. Transparent PNGs look best. Tap a filled square to clear it.</div>
   <label for="syncCode">Picture sync code <small>(type the same code on both phones)</small></label>
   <input type="text" id="syncCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. ourlittlesecret">
-  <button class="btn" id="pullPics">Get the pictures from the other phone</button>
-  <div class="note" id="syncNote">With a code set, the pictures you choose here are sent to your own reminder service and any phone using the same code picks them up.</div>
+  <button class="btn main" id="pushPics">Send my pictures</button>
+  <button class="btn" id="pullPics">Get the pictures</button>
+  <div class="note" id="syncNote">Pick your pictures, type a code, then tap Send. The pictures go to your own reminder service, not into the app.</div>
+  <div id="shareBox" hidden>
+    <label for="shareLink">Her link <small>(opens with your pictures already set)</small></label>
+    <input type="text" id="shareLink" readonly>
+    <button class="btn" id="copyLink">Copy her link</button>
+  </div>
 </section>
 
 <script>
@@ -551,11 +557,13 @@ function readSettings() {
   if ($("t1").value && $("t2").value && $("t1").value !== $("t2").value) S.times = [$("t1").value, $("t2").value];
   const g = parseFloat($("gap").value); if (g >= 1 && g <= 23) S.gapH = g;
   const nd = parseInt($("nudge").value); if (nd >= 5 && nd <= 180) S.nudgeM = nd;
-  S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie"; S.syncCode = $("syncCode").value.trim();
+  S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
+  const codeWas = S.syncCode; S.syncCode = $("syncCode").value.trim();
+  if (S.syncCode !== codeWas) { showShare(); if (Object.keys(pics).length) savePics(true); }
   save("pp.settings", S); sync();
 }
 ["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName", "syncCode"].forEach(id => $(id).addEventListener("input", readSettings));
-$("openSet").onclick = () => { fillSettings(); openSheet("setSheet"); };
+$("openSet").onclick = () => { fillSettings(); showShare(); openSheet("setSheet"); };
 setTimeout(() => pullPics(false), 1500);
 const PICS = [["idle", "Normal"], ["happy", "Happy"], ["sulk", "Grumpy"], ["sleepy", "Sleepy"]];
 function drawPics() {
@@ -584,7 +592,7 @@ function savePics(push) {
     picT = setTimeout(() => {
       $("syncNote").textContent = "Sending pictures...";
       fetch(CFG.api + "/pics", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: S.syncCode, pics }) })
-        .then(r => r.json()).then(j => { $("syncNote").textContent = j.ok ? "Pictures sent. Open the app on the other phone with the same code." : "Couldn't send: " + (j.error || "unknown error"); })
+        .then(r => r.json()).then(j => { $("syncNote").textContent = j.ok ? "Pictures sent. Now send her the link below." : "Couldn't send: " + (j.error || "unknown error"); })
         .catch(() => { $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
     }, 700);
   }
@@ -604,6 +612,31 @@ function pullPics(loud) {
   }).catch(() => { if (loud) $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
 }
 $("pullPics").onclick = () => pullPics(true);
+$("pushPics").onclick = () => {
+  if (!S.syncCode) { $("syncNote").textContent = "Type a code first, then tap Send."; return; }
+  if (!Object.keys(pics).length) { $("syncNote").textContent = "Pick at least one picture above first."; return; }
+  savePics(true);
+};
+function showShare() {
+  const on = !!S.syncCode;
+  $("shareBox").hidden = !on;
+  if (on) $("shareLink").value = location.origin + location.pathname + "#code=" + encodeURIComponent(S.syncCode);
+}
+$("copyLink").onclick = () => {
+  const el = $("shareLink");
+  navigator.clipboard.writeText(el.value).then(() => { $("copyLink").textContent = "Copied!"; setTimeout(() => $("copyLink").textContent = "Copy her link", 2000); })
+    .catch(() => { el.select(); el.setSelectionRange(0, 99999); $("syncNote").textContent = "Press and hold the link above to copy it."; });
+};
+// A link can carry the code, so the other phone is set up just by opening it.
+(function () {
+  const m = (location.hash + location.search).match(/code=([^&]+)/);
+  if (!m) return;
+  const code = decodeURIComponent(m[1]).trim();
+  if (code.length < 4 || code === S.syncCode) return;
+  S.syncCode = code; save("pp.settings", S);
+  history.replaceState(null, "", location.href.split("#")[0].split("?")[0]);
+  setTimeout(() => pullPics(false), 300);
+})();
 
 /* ---------- reminders ---------- */
 function buildReminders(now) {
