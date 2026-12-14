@@ -562,7 +562,8 @@ function render(force) {
   else if (v.state === "early") { go.innerHTML = heart + "I took it"; go.classList.add("off"); st = `${sn} pill at <b>${fmtT(v.slots[v.k])}</b>, in ${fmtD(v.slots[v.k] - now)}`; }
   else { go.innerHTML = heart + "I took it"; go.classList.add("pulse"); st = v.state === "late" ? `${sn} pill is <b>${fmtD(now - v.due)} late</b>` : `${sn} pill, <b>right now</b>`; }
   $("status").innerHTML = st;
-  $("undo").hidden = !(v.k > 0);
+  // undo also reaches yesterday's last pill when that pill is what's making her wait
+  $("undo").hidden = !(v.k > 0 || (v.state === "wait" && takes.length));
 
   if ((v.state !== lastState || force) && now >= lockUntil) {
     lastState = v.state; armed = 0;
@@ -603,9 +604,15 @@ $("go").onclick = e => {
   const r = $("go").getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 46); setTimeout(() => burst(innerWidth * .2, innerHeight * .45, 18), 180); setTimeout(() => burst(innerWidth * .8, innerHeight * .4, 18), 320);
   render(); setTimeout(() => render(true), 4600);
 };
+let undoArmed = 0;
 $("undo").onclick = () => {
-  const v = view(Date.now()); if (!v.k) return;
-  takes.splice(takes.lastIndexOf(v.mine[v.mine.length - 1]), 1); commit(); lockUntil = 0; sfx.undo(); render(true); bubble(say("undo"));
+  const now = Date.now(), v = view(now); if (!takes.length || (!v.k && v.state !== "wait")) return;
+  const last = takes[takes.length - 1];
+  if (!v.k && now - undoArmed > 6000) {   // a pill from the day before: ask once more first
+    undoArmed = now; lockUntil = now + 6000; setMood("idle"); fling("no");
+    bubble("Undo your pill from " + fmtT(last) + "? Only if you didn't really take it, " + nick() + ". Tap undo again."); return;
+  }
+  undoArmed = 0; takes.splice(takes.length - 1, 1); commit(); lockUntil = 0; sfx.undo(); render(true); bubble(say("undo"));
 };
 $("petwrap").onclick = () => {
   sfx.boop(); fling("hop"); const r = $("petwrap").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * .3, 12);
