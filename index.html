@@ -833,7 +833,9 @@ $("pokeSend").onclick = () => {
     .then(r => r.json()).then(j => {
       if (!j.ok) { $("pokeNote").textContent = "That didn't go: " + (j.error || "unknown error"); return; }
       $("pokeText").value = ""; sfx.yay();
-      $("pokeNote").textContent = j.sent ? "Delivered to her phone." : "Saved. Her phone isn't linked for notifications yet, so she will see it when she opens the app.";
+      const fail = (j.results || []).find(r => r.includes("fail"));
+      $("pokeNote").textContent = j.sent ? "Apple accepted it for her phone 💌" : fail ? "Apple refused it: " + fail.split(":").slice(1).join(":") :
+        "Saved. Her phone isn't linked for notifications yet, so she will see it when she opens the app.";
     }).catch(() => { $("pokeNote").textContent = "Couldn't reach the service. Check the internet connection."; });
 };
 function checkPokes() {

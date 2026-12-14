@@ -126,11 +126,19 @@ Deno.serve(async (req) => {
       await sb.from("pill_pokes").delete().eq("key", key).lt("at", now - 30 * 86400000);
       const { data } = await sb.from("pill_devices").select("id,sub").eq("ckey", key).not("sub", "is", null);
       let sent = 0;
+      const results: string[] = [];
       for (const d of data ?? []) {
-        try { await send(d.sub, { title: `💌 ${sender || "Someone"} poked you`, body, tag: "poke" }); sent++; }
-        catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await sb.from("pill_devices").update({ sub: null }).eq("id", d.id); }
+        try {
+          const r = await send(d.sub, { title: `💌 ${sender || "Someone"} poked you`, body, tag: "poke" }); sent++;
+          results.push(`${String(d.id).slice(0, 8)}:${r.statusCode}`);
+        } catch (e) {
+          const c = (e as { statusCode?: number; body?: string }).statusCode;
+          results.push(`${String(d.id).slice(0, 8)}:fail ${c ?? ""} ${String((e as { body?: string }).body ?? (e as Error).message).slice(0, 120)}`);
+          if (c === 404 || c === 410) await sb.from("pill_devices").update({ sub: null }).eq("id", d.id);
+        }
       }
-      return json({ ok: true, sent });
+      console.log("poke", JSON.stringify({ linked: (data ?? []).length, results }));
+      return json({ ok: true, sent, linked: (data ?? []).length, results });
     }
     if (path === "test") {
       const b = await req.json();
