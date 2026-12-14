@@ -1,4 +1,4 @@
-const CACHE = "nyxie-v4";
+const CACHE = "nyxie-v5";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

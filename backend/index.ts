@@ -87,7 +87,8 @@ Deno.serve(async (req) => {
       if (b.sub) row.sub = b.sub;
       // her phone is linked to the shared code so pokes can find it; the sender's phone is not
       const code = str(b.code, 200);
-      row.ckey = !b.owner && code.length >= 4 ? await keyOf(code) : null;
+      // a phone without the code keeps any link it already has
+      if (b.owner) row.ckey = null; else if (code.length >= 4) row.ckey = await keyOf(code);
       if (b.owner) await sb.from("pill_hist").delete().eq("dev", b.id);
       const { error } = await sb.from("pill_devices").upsert(row);
       return json({ ok: !error, error: error?.message });

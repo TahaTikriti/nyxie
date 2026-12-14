@@ -303,6 +303,7 @@ body.owner .hers{display:none!important}
     <button class="link" id="undo" hidden>Oops, undo</button>
     <button class="link hot" id="bell" hidden>Turn on reminders</button>
     <button class="link hot mine" id="pokeLink">Send her a poke</button>
+    <button class="link hot hers" id="linkMe" hidden>Link my phone 💜</button>
   </div>
 </main>
 
@@ -361,6 +362,7 @@ body.owner .hers{display:none!important}
   <div id="herCodeBox" hidden>
     <label for="herCode">Secret code <small>(the one in your link)</small></label>
     <input type="text" id="herCode" autocomplete="off" autocapitalize="off" spellcheck="false">
+    <button class="btn main" id="herLink">Link my phone</button>
   </div>
   </div>
 
@@ -807,10 +809,16 @@ function restore() {
     bubble("I remembered everything, " + nick() + "! Your diary is back.");
   }).catch(() => {});
 }
-$("herCode").addEventListener("change", () => {
-  const c = $("herCode").value.trim(); if (c.length < 4) return;
-  S.syncCode = c; save("pp.settings", S); bakUI(); sync(); pullPics(false); restore();
-});
+function linkHer() {
+  const c = $("herCode").value.trim();
+  if (c.length < 4) { $("bakNote").textContent = "That code looks too short. Ask for it again?"; return; }
+  S.syncCode = c; save("pp.settings", S); localStorage.removeItem("pp.picsV"); sync(); pullPics(false); restore(); bakUI();
+  $("linkMe").hidden = true; sfx.yay(); $("bakNote").textContent = "Linked! Your little notes and messages will find you now 💜";
+}
+$("herLink").onclick = linkHer;
+$("herCode").addEventListener("keydown", e => { if (e.key === "Enter") linkHer(); });
+$("linkMe").hidden = owner || !!S.syncCode;
+$("linkMe").onclick = () => { $("openSet").click(); setTimeout(() => { $("herCodeBox").scrollIntoView({ block: "center" }); $("herCode").focus(); }, 350); };
 setTimeout(restore, 900);
 
 /* ---------- pokes ---------- */
