@@ -48,7 +48,19 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .chip svg{width:16px;height:16px}
 .icon{width:40px;height:40px;border-radius:50%;background:var(--card);border:1px solid var(--line);display:grid;place-items:center}
 .icon svg{width:20px;height:20px}
-.chip:active,.icon:active{transform:scale(.93)}
+.chip,.icon,.btn,.go,.link,.pic{transition:transform .18s cubic-bezier(.3,1.8,.5,1)}
+.chip:active,.icon:active{transform:scale(.88)}
+.chip.bump{animation:bump .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes bump{30%{transform:scale(1.25) rotate(-6deg)}60%{transform:scale(.95) rotate(3deg)}}
+
+/* last seven days */
+.week{display:flex;justify-content:space-between;gap:4px;padding:8px 12px;border-radius:18px;background:var(--card);border:1px solid var(--line)}
+.week div{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;font-weight:600;color:var(--mute);letter-spacing:.4px}
+.week svg{width:20px;height:20px;fill:rgba(255,255,255,.1);stroke:rgba(255,255,255,.18);stroke-width:1.5;transition:fill .5s,transform .5s cubic-bezier(.3,1.8,.5,1)}
+.week .h1 svg{fill:rgba(255,122,195,.4);stroke:var(--pink)}
+.week .h2 svg{fill:var(--pink);stroke:#ffc0e3;filter:drop-shadow(0 0 5px rgba(255,122,195,.7))}
+.week .now{color:var(--lilac)}
+.week .now svg{transform:scale(1.18)}
 
 /* stage */
 .stage{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
@@ -128,6 +140,16 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .go:active{transform:scale(.96)}
 .go.pulse{animation:pulse 1.5s ease-in-out infinite}
 .go.off{filter:saturate(.35);opacity:.6;box-shadow:none}
+.go{overflow:hidden;isolation:isolate}
+.go>*{position:relative;z-index:1}
+.go:before{content:"";position:absolute;inset:0;z-index:-1;width:var(--p,0%);background:rgba(255,255,255,.28);transition:width 1s linear}
+.go.pulse:after{content:"";position:absolute;top:0;bottom:0;left:-40%;width:34%;z-index:-1;transform:skewX(-20deg);
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:shine 2.8s ease-in-out infinite}
+@keyframes shine{0%,55%{left:-40%}100%{left:120%}}
+.go.squish{animation:squish .5s cubic-bezier(.3,1.6,.5,1)}
+@keyframes squish{0%{transform:scale(1)}30%{transform:scale(.9,.84)}60%{transform:scale(1.06,1.1)}100%{transform:scale(1)}}
+.dose.just{animation:justpop .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes justpop{0%{transform:scale(1)}35%{transform:scale(1.09) rotate(-1.5deg)}100%{transform:scale(1)}}
 @keyframes pulse{0%,100%{box-shadow:0 12px 34px rgba(255,79,163,.42),0 0 0 0 rgba(255,122,195,.55),inset 0 2px 0 rgba(255,255,255,.35)}
   50%{box-shadow:0 12px 34px rgba(255,79,163,.42),0 0 0 14px rgba(255,122,195,0),inset 0 2px 0 rgba(255,255,255,.35)}}
 .under{display:flex;justify-content:center;gap:18px;min-height:22px}
@@ -173,14 +195,21 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
 .row label{margin-top:14px}
 .btn{display:block;width:100%;height:48px;border-radius:24px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px;margin-top:10px}
 .btn.main{background:linear-gradient(100deg,var(--grape),var(--rose));border:0;color:#fff}
-.btn:active{transform:scale(.97)}
+.btn:active{transform:scale(.95)}
 .note{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.4}
 .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .pic{position:relative;aspect-ratio:1;border-radius:14px;background:var(--card);border:1px dashed var(--line);display:grid;place-items:center;
   font-size:11.5px;color:var(--mute);overflow:hidden;text-align:center}
 .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
 .pic input{position:absolute;inset:0;opacity:0}
-hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
+.group{margin-top:14px;padding:4px 14px 14px;border-radius:22px;background:rgba(255,255,255,.035);border:1px solid var(--line)}
+.group h3{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:12px;font-weight:600;letter-spacing:1px;text-transform:uppercase;color:var(--pink)}
+.group h3 svg{width:14px;height:14px;fill:var(--pink)}
+.switch{display:flex;align-items:center;justify-content:space-between;margin-top:12px;font-size:15px;font-weight:500}
+.switch input{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:15px;background:var(--line);position:relative;transition:background .25s;margin:0;flex:none}
+.switch input:before{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:transform .25s cubic-bezier(.3,1.6,.5,1)}
+.switch input:checked{background:linear-gradient(100deg,var(--grape),var(--rose))}
+.switch input:checked:before{transform:translateX(22px)}
 @media (max-height:640px){.bubble{font-size:17px;padding:9px 14px}.go{height:58px}.dose{padding:9px 11px}}
 @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -200,6 +229,8 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
     </button>
   </header>
+
+  <button class="week" id="week" aria-label="Open history"></button>
 
   <section class="stage">
     <div class="bubble" id="bubble" aria-live="polite"></div>
@@ -289,11 +320,16 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
     <p style="margin:0;padding:12px 14px;border-radius:16px;background:rgba(255,122,195,.12);color:var(--lilac)">
       <b>Put me on the Home Screen first.</b> In Safari tap the Share button, then “Add to Home Screen”. Open me from the new icon and reminders will work.</p>
   </div>
+  <div class="group">
+  <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Reminders</h3>
   <button class="btn main" id="bell2">Turn on reminders</button>
   <button class="btn" id="testPush" hidden>Send a test reminder</button>
   <div class="note" id="pushNote"></div>
+  <label class="switch" for="snd">Cute sounds<input type="checkbox" id="snd"></label>
+  </div>
 
-  <hr>
+  <div class="group">
+  <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Pill times</h3>
   <div class="row">
     <div><label for="t1">First pill</label><input type="time" id="t1"></div>
     <div><label for="t2">Second pill</label><input type="time" id="t2"></div>
@@ -303,8 +339,10 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
     <div><label for="nudge">Nudge every <small>(minutes)</small></label><input type="number" id="nudge" min="5" max="180" step="5" inputmode="numeric"></div>
   </div>
   <div class="note">Check the times and the gap against the prescription. This app only follows the numbers you set here.</div>
+  </div>
 
-  <hr>
+  <div class="group">
+  <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Sweet words</h3>
   <label for="names">What she gets called <small>(one per line)</small></label>
   <textarea id="names"></textarea>
   <label for="notes">Little notes from you <small>(one per line, they pop up at random)</small></label>
@@ -313,8 +351,10 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
     <div><label for="from">Your name <small>(signs the notes)</small></label><input type="text" id="from" autocomplete="off"></div>
     <div><label for="petName">Mascot name</label><input type="text" id="petName" autocomplete="off"></div>
   </div>
+  </div>
 
-  <hr>
+  <div class="group">
+  <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Mascot and sharing</h3>
   <label>Mascot pictures <small>(optional, replaces the drawn one)</small></label>
   <div class="pics" id="pics"></div>
   <div class="note">Tap a square to pick a picture from Photos. Transparent PNGs look best. Tap a filled square to clear it.</div>
@@ -328,6 +368,7 @@ hr{border:0;border-top:1px solid var(--line);margin:20px 0 4px}
     <input type="text" id="shareLink" readonly>
     <button class="btn" id="copyLink">Copy her link</button>
   </div>
+  </div>
 </section>
 
 <script>
@@ -338,7 +379,7 @@ if (CFG.api && !CFG.vapid) fetch(CFG.api + "/key").then(r => r.json()).then(j =>
 /* ---------- state ---------- */
 const MIN = 60000, H = 3600000, DAY = 86400000;
 const DEF = { times: ["00:00", "08:00"], gapH: 6, nudgeM: 30,
-  names: ["cutie girl", "pretty girl", "my love", "sweet girl", "gorgeous"], notes: [], from: "", pet: "Nyxie", syncCode: "" };
+  names: ["cutie girl", "pretty girl", "my love", "sweet girl", "gorgeous"], notes: [], from: "", pet: "Nyxie", syncCode: "", sound: true };
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 let S = Object.assign({}, DEF, load("pp.settings", {}));
@@ -349,6 +390,27 @@ if (!devId) { devId = crypto.randomUUID(); localStorage.setItem("pp.id", devId);
 const $ = id => document.getElementById(id);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const nick = () => pick(S.names.length ? S.names : DEF.names);
+
+/* ---------- little sounds (made on the spot, no files) ---------- */
+let AC = null;
+function tone(f, at, dur, type, vol, f2) {
+  if (!S.sound) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === "suspended") AC.resume();
+    const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + at;
+    o.type = type; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + dur + .02);
+  } catch {}
+}
+const sfx = {
+  tap: () => tone(740, 0, .07, "triangle", .07, 980),
+  boop: () => { tone(520, 0, .12, "sine", .12, 880); tone(1320, .09, .12, "sine", .05); },
+  nope: () => { tone(392, 0, .11, "triangle", .1); tone(311, .12, .2, "triangle", .1); },
+  yay: () => [523, 659, 784, 1047, 1319, 1568].forEach((f, i) => tone(f, i * .075, .3, i % 2 ? "triangle" : "sine", .11)),
+  undo: () => tone(660, 0, .16, "sine", .08, 330)
+};
+document.addEventListener("click", e => { const b = e.target.closest(".btn,.chip,.icon,.link,.week,.pic"); if (b) sfx.tap(); });
 
 /* ---------- schedule maths ---------- */
 const tmin = s => { const [a, b] = s.split(":").map(Number); return a * 60 + b; };
@@ -424,16 +486,22 @@ const L = {
   undo: ["Okay, I took that one back, {n}."]
 };
 const say = (key, extra) => pick(L[key]).replace(/\{n\}/g, nick()).replace(/\{p\}/g, S.pet || "Nyxie").replace(/\{s\}/g, (extra || "").toLowerCase()).replace(/^./, c => c.toUpperCase());
-function pushText(kind, slot) {
-  const n = nick(), s = slot.toLowerCase(), p = S.pet || "Nyxie";
-  const first = [[`Pill time, ${n}!`, `${p} here. Your ${s} pill is ready. Take it and tap me!`],
-                 [`Psst, ${n}`, `It's time for your ${s} pill. I'm holding it for you.`]];
-  const more = [[`${n}, you forgot me`, `Your ${s} pill is still waiting. Pretty please?`],
-                [`Hmph. Still waiting, ${n}`, `Take your ${s} pill and I'll forgive you instantly.`],
-                [`${p} is getting worried`, `${n}, your ${s} pill! Then tap the button so I can relax.`]];
-  const safe = [[`Okay ${n}, it's safe now!`, `Enough time has passed. You can take your ${s} pill.`]];
+function pushText(kind, slot, at) {
+  const n = nick(), N = n[0].toUpperCase() + n.slice(1), s = slot.toLowerCase(), p = S.pet || "Nyxie", h = new Date(at).getHours();
+  const ico = h >= 21 || h < 5 ? "🌙" : h < 12 ? "☀️" : "🎀";
+  const first = [[`${ico} Pill o'clock, ${n}!`, `${p} here~ your ${s} pill is waiting. Take it and come tap me 💜`],
+                 [`💊 Psst, ${n}...`, `It's time for your ${s} pill! I'm holding it for you, look 🐾`],
+                 [`${ico} ${p} is calling you!`, `One tiny pill, ${n}, then back to being adorable ✨`],
+                 [`💜 Hey ${n}, it's time`, `Your ${s} pill, a sip of water, and done. Easy peasy!`]];
+  const more = [[`🥺 ${N}, you forgot me`, `Your ${s} pill is still waiting... pretty please?`],
+                [`😤 Hmph! Still waiting, ${n}`, `Take your ${s} pill and I'll forgive you instantly 💕`],
+                [`🐾 ${p} is getting worried`, `${N}, your ${s} pill! Then tap the button so I can relax.`],
+                [`💌 Knock knock, ${n}`, `It's ${p}. I'm not leaving until you take your ${s} pill!`]];
+  const safe = [[`✨ Okay ${n}, it's safe now!`, `Enough time has passed. You can take your ${s} pill 💜`]];
+  // the second nudge carries one of the little notes, when there are any
+  if (kind === 2 && S.notes.length) return { title: `💌 A note from ${S.from || "someone who loves you"}`, body: `“${pick(S.notes)}” Now go take your ${s} pill, ${n} 💜` };
   const [title, body] = pick(kind === 0 ? first : kind === "safe" ? safe : more);
-  return { title: title[0].toUpperCase() + title.slice(1), body: body[0].toUpperCase() + body.slice(1) };
+  return { title, body };
 }
 
 /* ---------- mascot + bubble ---------- */
@@ -457,12 +525,14 @@ function render(force) {
   const h = d.getHours();
   $("hello").textContent = (h < 5 ? "Hey night owl" : h < 12 ? "Good morning" : h < 18 ? "Hello" : "Good evening") + ", " + (S.names[0] || "cutie");
   $("today").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-  $("streak").textContent = streaks(now).cur;
+  const sk = streaks(now).cur;
+  if (String(sk) !== $("streak").textContent) { $("streak").textContent = sk; if (seen) { $("openCal").classList.remove("bump"); void $("openCal").offsetWidth; $("openCal").classList.add("bump"); } }
+  drawWeek(now);
 
   $("doses").innerHTML = "";
   v.slots.forEach((at, i) => {
     const el = document.createElement("div"), taken = i < v.k, cur = i === v.k && (v.state === "due" || v.state === "late");
-    el.className = "dose" + (taken ? " taken" : cur ? " now" : "");
+    el.className = "dose" + (taken ? " taken" : cur ? " now" : "") + (taken && i === justTook ? " just" : "");
     const sub = taken ? "Taken " + fmtT(v.mine[i]) : cur ? (v.state === "late" ? fmtD(now - v.due) + " late" : "It's time") : fmtT(at);
     el.innerHTML = `<div class="cap"><i></i></div><div><b>${slotName(at)}</b><span>${sub}</span></div>`;
     $("doses").append(el);
@@ -471,7 +541,8 @@ function render(force) {
   const go = $("go"), heart = '<svg viewBox="0 0 24 24" fill="#fff"><path d="M12 21C4 14.5 2 11 2 7.800 2 5 4.200 3 6.800 3c2 0 3.800 1.100 5.200 3 1.400-1.900 3.200-3 5.200-3C19.800 3 22 5 22 7.800c0 3.200-2 6.700-10 13.200z"/></svg>';
   const sn = v.k < 2 ? slotName(v.slots[v.k]) : "";
   let st = "";
-  go.className = "go";
+  go.className = "go" + (go.classList.contains("squish") ? " squish" : "");
+  go.style.setProperty("--p", v.state === "wait" ? Math.min(100, Math.max(0, 100 - (v.allowedAt - now) / (S.gapH * H) * 100)).toFixed(1) + "%" : "0%");
   if (v.state === "done") { go.innerHTML = "Both taken"; go.classList.add("off"); st = `Next pill at <b>${fmtT(v.next)}</b>`; }
   else if (v.state === "wait") { go.innerHTML = "Not yet · " + fmtD(v.allowedAt - now); go.classList.add("off"); st = `Safe to take again at <b>${fmtT(v.allowedAt)}</b>`; }
   else if (v.state === "early") { go.innerHTML = heart + "I took it"; go.classList.add("off"); st = `${sn} pill at <b>${fmtT(v.slots[v.k])}</b>, in ${fmtD(v.slots[v.k] - now)}`; }
@@ -491,6 +562,15 @@ function render(force) {
   }
   bellUI();
 }
+let seen = false, justTook = -1;
+const HEARTP = '<svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.800 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>';
+function drawWeek(now) {
+  const m = tally(), days = []; let cs = cycleStart(now);
+  for (let i = 0; i < 7; i++) { days.unshift(cs + 12 * H); cs = cycleStart(cs - 2 * H); }
+  const html = days.map((t, i) => { const c = Math.min(m[dkey(t)] || 0, 2);
+    return `<div class="h${c}${i === 6 ? " now" : ""}">${HEARTP}${new Date(t).toLocaleDateString([], { weekday: "narrow" })}</div>`; }).join("");
+  if ($("week").innerHTML !== html) $("week").innerHTML = html;
+}
 function maybeNote() {
   if (!S.notes.length || Math.random() > .5) return false;
   bubble(pick(S.notes), S.from ? "from " + S.from : "a little note"); return true;
@@ -500,20 +580,21 @@ function maybeNote() {
 function commit() { takes.sort((a, b) => a - b); takes = takes.filter(t => t > Date.now() - 500 * DAY); save("pp.takes", takes); sync(); }
 $("go").onclick = e => {
   const now = Date.now(), v = view(now);
-  if (v.state === "wait") { fling("no"); setMood("wink"); bubble(say("nope")); return; }
-  if (v.state === "done") { fling("hop"); bubble(say("done")); return; }
-  if (v.state === "early" && now - armed > 7000) { armed = now; fling("no"); bubble(say("sure")); $("go").classList.remove("off"); return; }
-  takes.push(now); commit();
+  const sq = () => { const g = $("go"); g.classList.remove("squish"); void g.offsetWidth; g.classList.add("squish"); };
+  if (v.state === "wait") { sq(); sfx.nope(); fling("no"); setMood("wink"); bubble(say("nope")); return; }
+  if (v.state === "done") { sq(); sfx.boop(); fling("hop"); bubble(say("done")); return; }
+  if (v.state === "early" && now - armed > 7000) { armed = now; sq(); sfx.nope(); fling("no"); bubble(say("sure")); $("go").classList.remove("off"); return; }
+  takes.push(now); commit(); justTook = v.k; setTimeout(() => justTook = -1, 900); sq(); sfx.yay();
   lockUntil = now + 4500; setMood("happy", false); fling("hop"); bubble(say("took"));
-  const r = $("go").getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 46);
+  const r = $("go").getBoundingClientRect(); burst(r.left + r.width / 2, r.top, 46); setTimeout(() => burst(innerWidth * .2, innerHeight * .45, 18), 180); setTimeout(() => burst(innerWidth * .8, innerHeight * .4, 18), 320);
   render(); setTimeout(() => render(true), 4600);
 };
 $("undo").onclick = () => {
   const v = view(Date.now()); if (!v.k) return;
-  takes.splice(takes.lastIndexOf(v.mine[v.mine.length - 1]), 1); commit(); lockUntil = 0; render(true); bubble(say("undo"));
+  takes.splice(takes.lastIndexOf(v.mine[v.mine.length - 1]), 1); commit(); lockUntil = 0; sfx.undo(); render(true); bubble(say("undo"));
 };
 $("petwrap").onclick = () => {
-  fling("hop"); const r = $("petwrap").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * .3, 12);
+  sfx.boop(); fling("hop"); const r = $("petwrap").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * .3, 12);
   if (!maybeNote()) bubble(say("boop"));
   const was = mood; if (was === "idle" || was === "sleepy") { setMood("happy"); setTimeout(() => mood === "happy" && render(true), 2200); lastState = ""; lockUntil = Date.now() + 2200; }
 };
@@ -527,6 +608,7 @@ document.querySelectorAll(".sheet").forEach(s => {           // swipe down to cl
   let y0 = null; s.addEventListener("touchstart", e => { y0 = s.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
   s.addEventListener("touchend", e => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) closeSheets(); }, { passive: true });
 });
+$("week").onclick = () => $("openCal").click();
 $("openCal").onclick = () => { calAt = new Date(); drawCal(); openSheet("calSheet"); };
 $("calPrev").onclick = () => { calAt.setMonth(calAt.getMonth() - 1, 1); drawCal(); };
 $("calNext").onclick = () => { calAt.setMonth(calAt.getMonth() + 1, 1); drawCal(); };
@@ -549,6 +631,7 @@ function drawCal() {
 /* settings */
 const lines = s => s.split("\n").map(x => x.trim()).filter(Boolean);
 function fillSettings() {
+  $("snd").checked = S.sound !== false;
   $("t1").value = S.times[0]; $("t2").value = S.times[1]; $("gap").value = S.gapH; $("nudge").value = S.nudgeM;
   $("names").value = S.names.join("\n"); $("notes").value = S.notes.join("\n"); $("from").value = S.from; $("petName").value = S.pet; $("syncCode").value = S.syncCode;
   drawPics();
@@ -559,11 +642,13 @@ function readSettings() {
   const g = parseFloat($("gap").value); if (g >= 1 && g <= 23) S.gapH = g;
   const nd = parseInt($("nudge").value); if (nd >= 5 && nd <= 180) S.nudgeM = nd;
   S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
+  S.sound = $("snd").checked;
   S.syncCode = $("syncCode").value.trim();
   save("pp.settings", S); sync();
   if (JSON.stringify([S.syncCode, lookOf()]) !== before) { showShare(); pushShared(); }
 }
 ["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName", "syncCode"].forEach(id => $(id).addEventListener("input", readSettings));
+$("snd").addEventListener("change", () => { readSettings(); sfx.boop(); });
 $("openSet").onclick = () => { fillSettings(); showShare(); openSheet("setSheet"); };
 setTimeout(() => pullPics(false), 1500);
 const PICS = [["idle", "Normal"], ["happy", "Happy"], ["sulk", "Grumpy"], ["sleepy", "Sleepy"]];
@@ -661,7 +746,7 @@ function buildReminders(now) {
       if (c === 0 && i < v.k) return;
       let due = Math.max(at, v.allowedAt, prevDue ? prevDue + S.gapH * H : 0); prevDue = due;
       const shifted = due > at, name = slotName(at);
-      [0, 1, 2, 4].forEach(n => { const t = due + n * S.nudgeM * MIN; if (t > now && t < ce + 2 * H) out.push({ at: t, ...pushText(n === 0 ? (shifted ? "safe" : 0) : n, name) }); });
+      [0, 1, 2, 4].forEach(n => { const t = due + n * S.nudgeM * MIN; if (t > now && t < ce + 2 * H) out.push({ at: t, ...pushText(n === 0 ? (shifted ? "safe" : 0) : n, name, t) }); });
     });
     cs = ce;
   }
@@ -733,7 +818,7 @@ function frame(t) {
 addEventListener("resize", size); size(); requestAnimationFrame(frame);
 
 /* ---------- go ---------- */
-render(true); setInterval(render, 15000);
+render(true); seen = true; setInterval(render, 15000);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) { lastState = ""; render(true); sync(); pullPics(false); } });
 </script>
 </body>
