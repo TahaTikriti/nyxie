@@ -21,7 +21,7 @@ async function vapid() {
   pub = s.vapid_public;
   return pub;
 }
-async function send(sub: unknown, payload: { title: string; body: string }) {
+async function send(sub: unknown, payload: { title: string; body: string; tag?: string }) {
   await vapid();
   // deno-lint-ignore no-explicit-any
   return webpush.sendNotification(sub as any, JSON.stringify(payload), { TTL: 3600, urgency: "high" });
@@ -45,12 +45,17 @@ Deno.serve(async (req) => {
       if (req.method === "GET") {
         const code = url.searchParams.get("code") ?? "";
         if (code.length < 4) return json({ ok: false, error: "the code needs at least 4 characters" }, 400);
-        const { data } = await sb.from("pill_pics").select("data").eq("key", await keyOf(code)).maybeSingle();
+        const key = await keyOf(code);
+        // a phone that already has this version gets a tiny answer instead of the pictures again
+        const head = await sb.from("pill_pics").select("updated_at").eq("key", key).maybeSingle();
+        const v = head.data?.updated_at ?? "";
+        if (v && url.searchParams.get("v") === v) return json({ ok: true, same: true, v });
+        const { data } = await sb.from("pill_pics").select("data").eq("key", key).maybeSingle();
         const d = (data?.data ?? null) as Record<string, unknown> | null;
         if (!d) return json({ ok: true, pics: null, look: null });
         // rows saved before names were synced hold the pictures at the top level
         const pics = d.pics ?? (d.look ? {} : d);
-        return json({ ok: true, pics, look: d.look ?? null });
+        return json({ ok: true, pics, look: d.look ?? null, v });
       }
       const raw = await req.text();
       if (raw.length > 6_000_000) return json({ ok: false, error: "those pictures are too big" }, 413);
@@ -63,8 +68,16 @@ Deno.serve(async (req) => {
       }
       const L = b.look && typeof b.look === "object" ? b.look : {};
       const look = { pet: str(L.pet, 40), from: str(L.from, 40), names: list(L.names, 30, 60), notes: list(L.notes, 60, 200) };
-      const { error } = await sb.from("pill_pics").upsert({ key: await keyOf(String(b.code)), data: { pics, look }, updated_at: new Date().toISOString() });
-      return json({ ok: !error, error: error?.message });
+      const key = await keyOf(String(b.code));
+      let keep = pics;
+      // an empty set never wipes saved pictures by accident; clearing them has to be asked for
+      if (!Object.keys(pics).length && !b.clear) {
+        const old = (await sb.from("pill_pics").select("data").eq("key", key).maybeSingle()).data?.data as Record<string, unknown> | undefined;
+        if (old?.pics && typeof old.pics === "object") keep = old.pics as Record<string, string>;
+      }
+      const v = new Date().toISOString();
+      const { error } = await sb.from("pill_pics").upsert({ key, data: { pics: keep, look }, updated_at: v });
+      return json({ ok: !error, error: error?.message, v, kept: keep !== pics });
     }
     if (path === "sync") {
       const b = await req.json();
@@ -72,8 +85,51 @@ Deno.serve(async (req) => {
       const reminders = b.reminders.map((r: { at: number; title: string; body: string }) => ({ at: Number(r.at), title: String(r.title).slice(0, 80), body: String(r.body).slice(0, 200) }));
       const row: Record<string, unknown> = { id: b.id, reminders, updated_at: new Date().toISOString() };
       if (b.sub) row.sub = b.sub;
+      // her phone is linked to the shared code so pokes can find it; the sender's phone is not
+      const code = str(b.code, 200);
+      row.ckey = !b.owner && code.length >= 4 ? await keyOf(code) : null;
+      if (b.owner) await sb.from("pill_hist").delete().eq("dev", b.id);
       const { error } = await sb.from("pill_devices").upsert(row);
       return json({ ok: !error, error: error?.message });
+    }
+    if (path === "hist") {
+      // her pill diary, kept so it survives a lost icon or a new phone
+      if (req.method === "GET") {
+        const code = url.searchParams.get("code") ?? "";
+        if (code.length < 4) return json({ ok: false, error: "bad code" }, 400);
+        const { data } = await sb.from("pill_hist").select("takes,updated_at").eq("key", await keyOf(code)).order("updated_at", { ascending: false }).limit(1);
+        return json({ ok: true, takes: data?.[0]?.takes ?? null, at: data?.[0]?.updated_at ?? null });
+      }
+      const b = await req.json();
+      const code = str(b.code, 200);
+      if (!UUID.test(b.id) || code.length < 4 || !Array.isArray(b.takes) || b.takes.length > 2000) return json({ ok: false, error: "bad request" }, 400);
+      const takes = b.takes.map(Number).filter((n: number) => Number.isFinite(n) && n > 0);
+      const { error } = await sb.from("pill_hist").upsert({ key: await keyOf(code), dev: b.id, takes, updated_at: new Date().toISOString() });
+      return json({ ok: !error, error: error?.message });
+    }
+    if (path === "poke") {
+      if (req.method === "GET") {
+        const code = url.searchParams.get("code") ?? "";
+        if (code.length < 4) return json({ ok: false, error: "bad code" }, 400);
+        const after = Number(url.searchParams.get("after")) || 0;
+        const { data } = await sb.from("pill_pokes").select("body,sender,at").eq("key", await keyOf(code)).gt("at", after).order("at", { ascending: false }).limit(5);
+        return json({ ok: true, pokes: data ?? [] });
+      }
+      const b = await req.json();
+      const code = str(b.code, 200), body = str(b.text, 180).trim(), sender = str(b.from, 40).trim();
+      if (code.length < 4 || !body) return json({ ok: false, error: "bad request" }, 400);
+      const key = await keyOf(code), now = Date.now();
+      const last = await sb.from("pill_pokes").select("at").eq("key", key).order("at", { ascending: false }).limit(1);
+      if (last.data?.[0] && now - Number(last.data[0].at) < 5000) return json({ ok: false, error: "one at a time, wait a few seconds" }, 429);
+      await sb.from("pill_pokes").insert({ key, body, sender, at: now });
+      await sb.from("pill_pokes").delete().eq("key", key).lt("at", now - 30 * 86400000);
+      const { data } = await sb.from("pill_devices").select("id,sub").eq("ckey", key).not("sub", "is", null);
+      let sent = 0;
+      for (const d of data ?? []) {
+        try { await send(d.sub, { title: `💌 ${sender || "Someone"} poked you`, body, tag: "poke" }); sent++; }
+        catch (e) { const c = (e as { statusCode?: number }).statusCode; if (c === 404 || c === 410) await sb.from("pill_devices").update({ sub: null }).eq("id", d.id); }
+      }
+      return json({ ok: true, sent });
     }
     if (path === "test") {
       const b = await req.json();

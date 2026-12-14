@@ -1,7 +1,6 @@
 {
   "name": "Nyxie pill pal",
   "short_name": "Nyxie",
-  "start_url": "./",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",

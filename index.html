@@ -182,7 +182,7 @@ button:focus-visible,input:focus-visible,textarea:focus-visible{outline:2px soli
 .dots i{width:5px;height:5px;border-radius:50%;background:rgba(255,255,255,.16)}
 .dots i.y{background:#fff}
 .day.half .dots i.y{background:var(--pink)}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:14px}
 .stats div{background:var(--card);border-radius:16px;padding:10px 6px;text-align:center}
 .stats b{display:block;font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
 .stats span{font-size:11.5px;color:var(--mute)}
@@ -196,6 +196,11 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
 .btn{display:block;width:100%;height:48px;border-radius:24px;background:var(--card);border:1px solid var(--line);font-weight:600;font-size:15px;margin-top:10px}
 .btn.main{background:linear-gradient(100deg,var(--grape),var(--rose));border:0;color:#fff}
 .btn:active{transform:scale(.95)}
+body:not(.owner) .mine{display:none!important}
+body.owner .hers{display:none!important}
+.quick{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.quick button{padding:8px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);font-size:13px;color:var(--lilac)}
+.quick button:active{transform:scale(.92)}
 .note{font-size:12.5px;color:var(--mute);margin-top:8px;line-height:1.4}
 .pics{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .pic{position:relative;aspect-ratio:1;border-radius:14px;background:var(--card);border:1px dashed var(--line);display:grid;place-items:center;
@@ -221,9 +226,8 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
 <main id="app">
   <header class="top">
     <div class="date"><b id="hello">Hi</b><span id="today"></span></div>
-    <button class="chip" id="openCal" aria-label="Open history">
-      <svg viewBox="0 0 24 24" fill="#ff7ac3"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.800 1.100 5.200 3 1.400-1.900 3.200-3 5.200-3C19.800 3 22 5 22 7.800c0 3.200-2 6.700-10 13.200z"/></svg>
-      <span id="streak">0</span>
+    <button class="icon" id="openCal" aria-label="Open pill diary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5" width="16" height="15" rx="4"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>
     </button>
     <button class="icon" id="openSet" aria-label="Settings">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></svg>
@@ -298,6 +302,7 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
   <div class="under">
     <button class="link" id="undo" hidden>Oops, undo</button>
     <button class="link hot" id="bell" hidden>Turn on reminders</button>
+    <button class="link hot mine" id="pokeLink">Send her a poke</button>
   </div>
 </main>
 
@@ -308,18 +313,27 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
   <h2>Your pill diary</h2>
   <div class="cal-head"><button class="icon" id="calPrev" aria-label="Previous month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><b id="calTitle"></b><button class="icon" id="calNext" aria-label="Next month"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.500" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="cal" id="cal"></div>
-  <div class="stats"><div><b id="stStreak">0</b><span>day streak</span></div><div><b id="stBest">0</b><span>best streak</span></div><div><b id="stTotal">0</b><span>pills taken</span></div></div>
+  <div class="stats"><div><b id="stFull">0</b><span>full-heart days this month</span></div><div><b id="stTotal">0</b><span>pills taken so far</span></div></div>
 </section>
 
 <section class="sheet" id="setSheet" aria-label="Settings">
   <div class="grab"></div>
-  <h2>Settings</h2>
+  <h2 id="setTitle">Settings</h2>
   <p>Everything saves as you type.</p>
 
   <div id="installBox" hidden>
     <p style="margin:0;padding:12px 14px;border-radius:16px;background:rgba(255,122,195,.12);color:var(--lilac)">
       <b>Put me on the Home Screen first.</b> In Safari tap the Share button, then “Add to Home Screen”. Open me from the new icon and reminders will work.</p>
   </div>
+  <div class="group mine">
+  <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Send her a poke</h3>
+  <label for="pokeText">A little message <small>(pops up on her phone)</small></label>
+  <textarea id="pokeText" maxlength="180" placeholder="Thinking of you"></textarea>
+  <div class="quick" id="pokeQuick"></div>
+  <button class="btn main" id="pokeSend">Send poke</button>
+  <div class="note" id="pokeNote"></div>
+  </div>
+
   <div class="group">
   <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Reminders</h3>
   <button class="btn main" id="bell2">Turn on reminders</button>
@@ -341,7 +355,16 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
   <div class="note">Check the times and the gap against the prescription. This app only follows the numbers you set here.</div>
   </div>
 
-  <div class="group">
+  <div class="group hers">
+  <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Your diary</h3>
+  <div class="note" id="bakNote"></div>
+  <div id="herCodeBox" hidden>
+    <label for="herCode">Secret code <small>(the one in your link)</small></label>
+    <input type="text" id="herCode" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  </div>
+
+  <div class="group mine">
   <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Sweet words</h3>
   <label for="names">What she gets called <small>(one per line)</small></label>
   <textarea id="names"></textarea>
@@ -353,16 +376,16 @@ textarea{min-height:84px;resize:vertical;line-height:1.35}
   </div>
   </div>
 
-  <div class="group">
+  <div class="group mine">
   <h3><svg viewBox="0 0 24 24"><path d="M12 21C4 14.5 2 11 2 7.8 2 5 4.2 3 6.8 3c2 0 3.8 1.1 5.2 3 1.4-1.9 3.2-3 5.2-3C19.8 3 22 5 22 7.8c0 3.200-2 6.700-10 13.200z"/></svg>Mascot and sharing</h3>
   <label>Mascot pictures <small>(optional, replaces the drawn one)</small></label>
   <div class="pics" id="pics"></div>
   <div class="note">Tap a square to pick a picture from Photos. Transparent PNGs look best. Tap a filled square to clear it.</div>
-  <label for="syncCode">Sync code <small>(pictures and words, same code on both phones)</small></label>
+  <label for="syncCode">Sync code <small>(links her phone to yours)</small></label>
   <input type="text" id="syncCode" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="e.g. ourlittlesecret">
   <button class="btn main" id="pushPics">Send to her phone</button>
-  <button class="btn" id="pullPics">Get from the other phone</button>
-  <div class="note" id="syncNote">Type a code and your pictures, mascot name, nicknames and notes are sent to your own reminder service, not into the app. The pill times stay set on each phone.</div>
+  <button class="btn" id="pullPics">Load what is saved</button>
+  <div class="note" id="syncNote">Pictures, names and notes go one way, from this phone to hers. Her phone can only receive them.</div>
   <div id="shareBox" hidden>
     <label for="shareLink">Her link <small>(opens with everything already set)</small></label>
     <input type="text" id="shareLink" readonly>
@@ -385,6 +408,8 @@ const save = (k, v) => localStorage.setItem(k, JSON.stringify(v));
 let S = Object.assign({}, DEF, load("pp.settings", {}));
 let takes = load("pp.takes", []);
 let pics = load("pp.pics", {});
+let owner = localStorage.getItem("pp.owner") === "1";   // the phone that sends pictures, words and pokes
+document.body.classList.toggle("owner", owner);
 let devId = localStorage.getItem("pp.id");
 if (!devId) { devId = crypto.randomUUID(); localStorage.setItem("pp.id", devId); }
 const $ = id => document.getElementById(id);
@@ -454,15 +479,6 @@ function fmtD(ms) {
 }
 const dkey = ts => { const d = new Date(ts); return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate(); };
 function tally() { const m = {}; for (const t of takes) { const k = dkey(cycleStart(t) + 12 * H); m[k] = (m[k] || 0) + 1; } return m; }
-function streaks(now) {
-  const m = tally(); let cs = cycleStart(now), cur = 0;
-  if ((m[dkey(cs + 12 * H)] || 0) >= 2) cur++;
-  for (let i = 0; i < 800; i++) { cs = cycleStart(cs - 2 * H); if ((m[dkey(cs + 12 * H)] || 0) >= 2) cur++; else break; }
-  let best = 0, run = 0, prev = null;
-  Object.keys(m).filter(k => m[k] >= 2).map(k => { const [y, mo, d] = k.split("-").map(Number); return new Date(y, mo - 1, d).getTime(); })
-    .sort((a, b) => a - b).forEach(t => { run = prev !== null && Math.round((t - prev) / DAY) === 1 ? run + 1 : 1; best = Math.max(best, run); prev = t; });
-  return { cur, best: Math.max(best, cur) };
-}
 
 /* ---------- words ---------- */
 const L = {
@@ -525,8 +541,6 @@ function render(force) {
   const h = d.getHours();
   $("hello").textContent = (h < 5 ? "Hey night owl" : h < 12 ? "Good morning" : h < 18 ? "Hello" : "Good evening") + ", " + (S.names[0] || "cutie");
   $("today").textContent = d.toLocaleDateString([], { weekday: "long", day: "numeric", month: "long" });
-  const sk = streaks(now).cur;
-  if (String(sk) !== $("streak").textContent) { $("streak").textContent = sk; if (seen) { $("openCal").classList.remove("bump"); void $("openCal").offsetWidth; $("openCal").classList.add("bump"); } }
   drawWeek(now);
 
   $("doses").innerHTML = "";
@@ -577,7 +591,7 @@ function maybeNote() {
 }
 
 /* ---------- actions ---------- */
-function commit() { takes.sort((a, b) => a - b); takes = takes.filter(t => t > Date.now() - 500 * DAY); save("pp.takes", takes); sync(); }
+function commit() { takes.sort((a, b) => a - b); takes = takes.filter(t => t > Date.now() - 500 * DAY); save("pp.takes", takes); sync(); backup(); }
 $("go").onclick = e => {
   const now = Date.now(), v = view(now);
   const sq = () => { const g = $("go"); g.classList.remove("squish"); void g.offsetWidth; g.classList.add("squish"); };
@@ -625,7 +639,8 @@ function drawCal() {
     c.insertAdjacentHTML("beforeend", `<div class="day ${cnt === 2 ? "full" : cnt ? "half" : ""} ${k === todayKey ? "today" : ""}">${d}` +
       (inRange ? `<div class="dots"><i class="${cnt > 0 ? "y" : ""}"></i><i class="${cnt > 1 ? "y" : ""}"></i></div>` : "") + "</div>");
   }
-  const s = streaks(now); $("stStreak").textContent = s.cur; $("stBest").textContent = s.best; $("stTotal").textContent = takes.length;
+  let full = 0; for (let d = 1; d <= n; d++) if ((m[y + "-" + (mo + 1) + "-" + d] || 0) >= 2) full++;
+  $("stFull").textContent = full; $("stTotal").textContent = takes.length;
 }
 
 /* settings */
@@ -637,26 +652,41 @@ function fillSettings() {
   drawPics();
 }
 function readSettings() {
-  const before = JSON.stringify([S.syncCode, lookOf()]);
+  const before = JSON.stringify([S.syncCode, lookOf()]), codeWas = S.syncCode;
   if ($("t1").value && $("t2").value && $("t1").value !== $("t2").value) S.times = [$("t1").value, $("t2").value];
   const g = parseFloat($("gap").value); if (g >= 1 && g <= 23) S.gapH = g;
   const nd = parseInt($("nudge").value); if (nd >= 5 && nd <= 180) S.nudgeM = nd;
-  S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
   S.sound = $("snd").checked;
-  S.syncCode = $("syncCode").value.trim();
+  if (owner) {
+    S.names = lines($("names").value); S.notes = lines($("notes").value); S.from = $("from").value.trim(); S.pet = $("petName").value.trim() || "Nyxie";
+    S.syncCode = $("syncCode").value.trim();
+  }
   save("pp.settings", S); sync();
-  if (JSON.stringify([S.syncCode, lookOf()]) !== before) { showShare(); pushShared(); }
+  if (!owner || JSON.stringify([S.syncCode, lookOf()]) === before) return;
+  showShare();
+  // a newly typed code first loads what is already saved under it, and only sends if there is nothing there
+  if (S.syncCode !== codeWas) { clearTimeout(codeT); clearTimeout(shareT); codeT = setTimeout(() => pullPics(true, pushShared), 1200); }
+  else pushShared();
 }
 ["t1", "t2", "gap", "nudge", "names", "notes", "from", "petName", "syncCode"].forEach(id => $(id).addEventListener("input", readSettings));
 $("snd").addEventListener("change", () => { readSettings(); sfx.boop(); });
-$("openSet").onclick = () => { fillSettings(); showShare(); openSheet("setSheet"); };
-setTimeout(() => pullPics(false), 1500);
+$("openSet").onclick = () => { fillSettings(); showShare(); bakUI(); openSheet("setSheet"); };
+// five quick taps on the title switch this phone between "hers" and "the one that sends"
+let taps = [];
+$("setTitle").onclick = () => {
+  const t = Date.now(); taps = taps.filter(x => t - x < 2500); taps.push(t); if (taps.length < 5) return; taps = [];
+  owner = !owner; localStorage.setItem("pp.owner", owner ? "1" : "0"); document.body.classList.toggle("owner", owner);
+  fillSettings(); showShare(); bakUI(); sync(); sfx.yay();
+  $("setSheet").scrollTop = 0;
+  if (!owner) { pullPics(false); backup(); }
+};
+setTimeout(() => { if (!owner) pullPics(false); }, 1500);
 const PICS = [["idle", "Normal"], ["happy", "Happy"], ["sulk", "Grumpy"], ["sleepy", "Sleepy"]];
 function drawPics() {
   const box = $("pics"); box.innerHTML = "";
   PICS.forEach(([k, name]) => {
     const el = document.createElement("div"); el.className = "pic"; el.textContent = name;
-    if (pics[k]) { const i = new Image(); i.src = pics[k]; i.alt = name; el.append(i); el.onclick = () => { delete pics[k]; savePics(true); drawPics(); setMood(mood); }; }
+    if (pics[k]) { const i = new Image(); i.src = pics[k]; i.alt = name; el.append(i); el.onclick = () => { delete pics[k]; clearPics = true; savePics(true); drawPics(); setMood(mood); }; }
     else { const inp = document.createElement("input"); inp.type = "file"; inp.accept = "image/*"; inp.id = "pic-" + k; inp.setAttribute("aria-label", name + " picture");
       inp.onchange = () => { const f = inp.files[0]; if (!f) return; const img = new Image();
         img.onload = () => { const s = Math.min(1, 480 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
@@ -671,30 +701,33 @@ function drawPics() {
 
 /* ---------- shared look: pictures and words ---------- */
 const lookOf = () => ({ pet: S.pet, from: S.from, names: S.names, notes: S.notes });
-let shareT = 0;
+let shareT = 0, codeT = 0, clearPics = false;
 function savePics(push) {
   try { save("pp.pics", pics); } catch { return false; }
   if (push) pushShared();
   return true;
 }
 function pushShared() {
-  if (!S.syncCode || !CFG.api) return;
+  if (!owner || !S.syncCode || !CFG.api) return;
   clearTimeout(shareT);
   shareT = setTimeout(() => {
     $("syncNote").textContent = "Sending...";
     fetch(CFG.api + "/pics", { method: "POST", headers: { "content-type": "application/json" },
-      body: JSON.stringify({ code: S.syncCode, pics, look: lookOf() }) })
-      .then(r => r.json()).then(j => { $("syncNote").textContent = j.ok ? "Sent. Now send her the link below." : "Couldn't send: " + (j.error || "unknown error"); })
+      body: JSON.stringify({ code: S.syncCode, pics, look: lookOf(), clear: clearPics }) })
+      .then(r => r.json()).then(j => { $("syncNote").textContent = !j.ok ? "Couldn't send: " + (j.error || "unknown error") :
+        j.kept ? "Words sent. This phone has no pictures, so the saved ones were left alone. Tap Load what is saved to see them." : "Sent. Her phone picks it up the next time she opens the app."; })
       .catch(() => { $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
   }, 700);
 }
-function pullPics(loud) {
+function pullPics(loud, ifEmpty) {
   if (!S.syncCode || !CFG.api) { if (loud) $("syncNote").textContent = "Type a code first, the same one on both phones."; return; }
   if (loud) $("syncNote").textContent = "Looking...";
-  fetch(CFG.api + "/pics?code=" + encodeURIComponent(S.syncCode)).then(r => r.json()).then(j => {
+  const ver = loud ? "" : localStorage.getItem("pp.picsV") || "";
+  fetch(CFG.api + "/pics?code=" + encodeURIComponent(S.syncCode) + "&v=" + encodeURIComponent(ver)).then(r => r.json()).then(j => {
+    if (j.same) return;
     if (!j.ok) { if (loud) $("syncNote").textContent = "Couldn't look: " + (j.error || "unknown error"); return; }
     const gotPics = j.pics && Object.keys(j.pics).length, gotLook = j.look && (j.look.pet || j.look.names?.length || j.look.notes?.length);
-    if (!gotPics && !gotLook) { if (loud) $("syncNote").textContent = "Nothing saved under that code yet."; return; }
+    if (!gotPics && !gotLook) { if (loud) $("syncNote").textContent = "Nothing saved under that code yet."; if (ifEmpty) ifEmpty(); return; }
     let changed = false;
     if (gotPics && JSON.stringify(j.pics) !== JSON.stringify(pics)) {
       const was = pics; pics = j.pics;
@@ -702,11 +735,14 @@ function pullPics(loud) {
       drawPics(); setMood(mood); changed = true;
     }
     // never overwrite words while they are being typed in the open settings sheet
-    if (gotLook && !$("setSheet").classList.contains("on") && JSON.stringify(j.look) !== JSON.stringify(lookOf())) {
+    const busy = owner && $("setSheet").classList.contains("on") && !loud;
+    if (!busy && j.v) localStorage.setItem("pp.picsV", j.v);
+    if (gotLook && !busy && JSON.stringify(j.look) !== JSON.stringify(lookOf())) {
       if (j.look.pet) S.pet = j.look.pet;
       if (j.look.names.length) S.names = j.look.names;
       S.notes = j.look.notes; S.from = j.look.from;
       save("pp.settings", S); lastState = ""; render(true); changed = true;
+      if ($("setSheet").classList.contains("on")) fillSettings();
     }
     if (loud) $("syncNote").textContent = changed ? "Got them!" : "Already up to date.";
   }).catch(() => { if (loud) $("syncNote").textContent = "Couldn't reach the service. Check the internet connection."; });
@@ -719,7 +755,7 @@ $("pushPics").onclick = () => {
 function showShare() {
   const on = !!S.syncCode;
   $("shareBox").hidden = !on;
-  if (on) $("shareLink").value = location.origin + location.pathname + "#code=" + encodeURIComponent(S.syncCode);
+  if (on) $("shareLink").value = location.origin + location.pathname + "?code=" + encodeURIComponent(S.syncCode);
 }
 $("copyLink").onclick = () => {
   const el = $("shareLink");
@@ -731,11 +767,74 @@ $("copyLink").onclick = () => {
   const m = (location.hash + location.search).match(/code=([^&]+)/);
   if (!m) return;
   const code = decodeURIComponent(m[1]).trim();
+  // in Safari the code stays in the address, so "Add to Home Screen" carries it into the installed app
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) history.replaceState(null, "", location.href.split("#")[0].split("?")[0]);
   if (code.length < 4 || code === S.syncCode) return;
   S.syncCode = code; save("pp.settings", S);
-  history.replaceState(null, "", location.href.split("#")[0].split("?")[0]);
-  setTimeout(() => pullPics(false), 300);
+  setTimeout(() => { pullPics(false); restore(); }, 300);
 })();
+
+/* ---------- her diary backup ---------- */
+let bakT = 0, bakState = "";
+function bakUI() {
+  $("herCodeBox").hidden = !!S.syncCode;
+  $("bakNote").textContent = !S.syncCode ? "Your pill diary lives on this phone. Type the secret code to keep a private backup too." :
+    bakState === "fail" ? "Your pill diary is on this phone. The backup couldn't be reached just now, it will try again." :
+    "Your pill diary is backed up privately" + (S.from ? " by " + S.from : "") + ", so it comes back even if the app is removed or you change phones.";
+}
+function backup() {
+  if (owner || !S.syncCode || !CFG.api) return; clearTimeout(bakT);
+  bakT = setTimeout(() => {
+    fetch(CFG.api + "/hist", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
+      body: JSON.stringify({ id: devId, code: S.syncCode, takes }) })
+      .then(r => r.json()).then(j => { bakState = j.ok ? "ok" : "fail"; bakUI(); }).catch(() => { bakState = "fail"; bakUI(); });
+  }, 600);
+}
+function restore() {
+  if (owner || !S.syncCode || !CFG.api) return;
+  if (takes.length) { backup(); return; }
+  fetch(CFG.api + "/hist?code=" + encodeURIComponent(S.syncCode)).then(r => r.json()).then(j => {
+    if (!j.ok || !Array.isArray(j.takes) || !j.takes.length || takes.length) return;
+    takes = j.takes.map(Number).filter(n => n > 0).sort((a, b) => a - b); save("pp.takes", takes); sync(); backup();
+    lastState = ""; render(true); lockUntil = Date.now() + 5000; setMood("love", false); fling("hop");
+    bubble("I remembered everything, " + nick() + "! Your diary is back.");
+  }).catch(() => {});
+}
+$("herCode").addEventListener("change", () => {
+  const c = $("herCode").value.trim(); if (c.length < 4) return;
+  S.syncCode = c; save("pp.settings", S); bakUI(); sync(); pullPics(false); restore();
+});
+setTimeout(restore, 900);
+
+/* ---------- pokes ---------- */
+const QUICK = ["Thinking of you 💜", "I love you", "So proud of you ✨", "Drink some water 💧", "Miss you"];
+QUICK.forEach(q => { const b = document.createElement("button"); b.type = "button"; b.textContent = q; b.onclick = () => { sfx.tap(); $("pokeText").value = q; }; $("pokeQuick").append(b); });
+$("pokeLink").onclick = () => { $("openSet").click(); $("setSheet").scrollTop = 0; };
+$("pokeSend").onclick = () => {
+  const text = $("pokeText").value.trim() || "Thinking of you 💜";
+  if (!S.syncCode) { $("pokeNote").textContent = "Set a sync code below first, and send her the link."; return; }
+  $("pokeNote").textContent = "Sending...";
+  fetch(CFG.api + "/poke", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code: S.syncCode, text, from: S.from }) })
+    .then(r => r.json()).then(j => {
+      if (!j.ok) { $("pokeNote").textContent = "That didn't go: " + (j.error || "unknown error"); return; }
+      $("pokeText").value = ""; sfx.yay();
+      $("pokeNote").textContent = j.sent ? "Delivered to her phone." : "Saved. Her phone isn't linked for notifications yet, so she will see it when she opens the app.";
+    }).catch(() => { $("pokeNote").textContent = "Couldn't reach the service. Check the internet connection."; });
+};
+function checkPokes() {
+  if (owner || !S.syncCode || !CFG.api) return;
+  const seenAt = Number(localStorage.getItem("pp.poke")) || 0;
+  fetch(CFG.api + "/poke?code=" + encodeURIComponent(S.syncCode) + "&after=" + seenAt).then(r => r.json()).then(j => {
+    const p = j.ok && j.pokes && j.pokes[0]; if (!p) return;
+    localStorage.setItem("pp.poke", String(p.at));
+    lockUntil = Date.now() + 9000; lastState = ""; setMood("love"); fling("hop"); sfx.boop();
+    bubble(p.body, p.sender ? "a poke from " + p.sender : "a poke for you");
+    const r = $("petwrap").getBoundingClientRect(); burst(r.left + r.width / 2, r.top + r.height * .3, 30);
+    setTimeout(() => render(true), 9200);
+  }).catch(() => {});
+}
+setTimeout(checkPokes, 2200);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { checkPokes(); if (!owner) pullPics(false); } });
 
 /* ---------- reminders ---------- */
 function buildReminders(now) {
@@ -757,7 +856,7 @@ function sync() {
   if (!CFG.api) return; clearTimeout(syncT);
   syncT = setTimeout(() => {
     fetch(CFG.api + "/sync", { method: "POST", headers: { "content-type": "application/json" }, keepalive: true,
-      body: JSON.stringify({ id: devId, sub: sub ? sub.toJSON() : null, reminders: buildReminders(Date.now()) }) }).catch(() => {});
+      body: JSON.stringify({ id: devId, sub: sub ? sub.toJSON() : null, reminders: buildReminders(Date.now()), code: S.syncCode, owner }) }).catch(() => {});
   }, 400);
 }
 const standalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;

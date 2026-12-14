@@ -1,4 +1,4 @@
-const CACHE = "nyxie-v2";
+const CACHE = "nyxie-v3";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon.png"];
 
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -16,7 +16,7 @@ self.addEventListener("fetch", e => {
 
 self.addEventListener("push", e => {
   let d = {}; try { d = e.data.json(); } catch { d = { title: "Pill time!", body: e.data ? e.data.text() : "" }; }
-  e.waitUntil(self.registration.showNotification(d.title || "Pill time!", { body: d.body || "", icon: "icons/icon.png", badge: "icons/icon.png", tag: "pill", renotify: true }));
+  e.waitUntil(self.registration.showNotification(d.title || "Pill time!", { body: d.body || "", icon: "icons/icon.png", badge: "icons/icon.png", tag: d.tag || "pill", renotify: true }));
 });
 self.addEventListener("notificationclick", e => {
   e.notification.close();
